@@ -24,6 +24,7 @@ pub struct LauncherApp {
 
 impl LauncherApp {
     pub fn new(cc: &eframe::CreationContext<'_>, initial_file: Option<PathBuf>) -> Self {
+        register_fonts(&cc.egui_ctx);
         apply_theme(&cc.egui_ctx);
 
         let logo_texture = load_logo_texture(&cc.egui_ctx);
@@ -35,7 +36,6 @@ impl LauncherApp {
 
         let port = server.start_server();
 
-        // Si se abrió desde el explorador/terminal con un archivo .dfx/.dfd/.dfdx, abrir directo en navegador
         if let Some(file_path) = initial_file {
             if port > 0 {
                 match server.register_pending_file(&file_path) {
@@ -100,13 +100,15 @@ impl eframe::App for LauncherApp {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        apply_theme(ctx);
+
         let is_running = self.server.is_running();
         let port = self.server.current_port();
 
         // Top Header
         egui::TopBottomPanel::top("header_panel")
             .frame(egui::Frame {
-                inner_margin: Margin::symmetric(18.0, 13.0),
+                inner_margin: Margin::symmetric(20.0_f32, 13.0_f32),
                 fill: Color32::from_rgb(13, 18, 30),
                 stroke: Stroke::new(1.0_f32, COLOR_CARD_BORDER),
                 ..Default::default()
@@ -114,7 +116,7 @@ impl eframe::App for LauncherApp {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if let Some(tex) = &self.logo_texture {
-                        ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(34.0, 34.0)).rounding(7.0));
+                        ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(34.0, 34.0)).rounding(7.0_f32));
                         ui.add_space(6.0);
                     }
 
@@ -130,14 +132,14 @@ impl eframe::App for LauncherApp {
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if is_running {
-                            status_pill(ui, "● ONLINE", COLOR_GREEN);
+                            render_pill(ui, "ONLINE", COLOR_GREEN, Some(COLOR_GREEN));
                         } else {
-                            status_pill(ui, "● DETENIDO", COLOR_RED);
+                            render_pill(ui, "DETENIDO", COLOR_RED, Some(COLOR_RED));
                         }
                         ui.add_space(4.0);
-                        status_pill(ui, &format!("Puerto: {}", port), COLOR_CYAN);
+                        render_pill(ui, &format!("Puerto: {}", port), COLOR_CYAN, None);
                         ui.add_space(4.0);
-                        status_pill(ui, &format!("LAN: {}", self.local_ip), COLOR_TEXT_MUTED);
+                        render_pill(ui, &format!("LAN: {}", self.local_ip), COLOR_TEXT_MUTED, None);
                     });
                 });
             });
@@ -145,7 +147,7 @@ impl eframe::App for LauncherApp {
         // Bottom Footer
         egui::TopBottomPanel::bottom("footer_panel")
             .frame(egui::Frame {
-                inner_margin: Margin::symmetric(18.0, 10.0),
+                inner_margin: Margin::symmetric(20.0_f32, 10.0_f32),
                 fill: Color32::from_rgb(13, 18, 30),
                 stroke: Stroke::new(1.0_f32, COLOR_CARD_BORDER),
                 ..Default::default()
@@ -159,14 +161,14 @@ impl eframe::App for LauncherApp {
                     );
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button("Consola de Eventos").clicked() {
+                        if ui
+                            .add(dark_button(format!("{}  Consola de Eventos", ICON_TERMINAL), COLOR_TEXT_PRIMARY, COLOR_CARD_BORDER))
+                            .clicked()
+                        {
                             self.selected_tab = Tab::Logs;
                         }
                         if ui
-                            .add(
-                                Button::new(RichText::new("Documentacion (GitHub)").color(COLOR_TEXT_PRIMARY))
-                                    .stroke(Stroke::new(1.0_f32, COLOR_BLUE)),
-                            )
+                            .add(dark_button(format!("{}  Documentacion (GitHub)", ICON_BOOK), COLOR_TEXT_PRIMARY, COLOR_BLUE))
                             .clicked()
                         {
                             self.open_github_docs();
@@ -178,47 +180,16 @@ impl eframe::App for LauncherApp {
         // Central Body
         egui::CentralPanel::default()
             .frame(egui::Frame {
-                inner_margin: Margin::symmetric(18.0, 14.0),
+                inner_margin: Margin::symmetric(20.0_f32, 14.0_f32),
                 fill: COLOR_BG,
                 ..Default::default()
             })
             .show(ctx, |ui| {
-                // Tab Bar
                 ui.horizontal(|ui| {
-                    let app_selected = self.selected_tab == Tab::App;
-                    let logs_selected = self.selected_tab == Tab::Logs;
-
-                    if ui
-                        .add(
-                            Button::new(
-                                RichText::new("Aplicacion y Servidor")
-                                    .color(if app_selected { COLOR_TEXT_PRIMARY } else { COLOR_TEXT_MUTED }),
-                            )
-                            .fill(if app_selected { Color32::from_rgb(24, 36, 58) } else { COLOR_BG })
-                            .stroke(Stroke::new(
-                                1.0_f32,
-                                if app_selected { COLOR_CYAN } else { COLOR_CARD_BORDER },
-                            )),
-                        )
-                        .clicked()
-                    {
+                    if render_tab_button(ui, self.selected_tab == Tab::App, ICON_BOXES, "Aplicacion y Servidor") {
                         self.selected_tab = Tab::App;
                     }
-
-                    if ui
-                        .add(
-                            Button::new(
-                                RichText::new("Consola de Eventos")
-                                    .color(if logs_selected { COLOR_TEXT_PRIMARY } else { COLOR_TEXT_MUTED }),
-                            )
-                            .fill(if logs_selected { Color32::from_rgb(24, 36, 58) } else { COLOR_BG })
-                            .stroke(Stroke::new(
-                                1.0_f32,
-                                if logs_selected { COLOR_CYAN } else { COLOR_CARD_BORDER },
-                            )),
-                        )
-                        .clicked()
-                    {
+                    if render_tab_button(ui, self.selected_tab == Tab::Logs, ICON_TERMINAL, "Consola de Eventos") {
                         self.selected_tab = Tab::Logs;
                     }
                 });
@@ -244,6 +215,7 @@ impl LauncherApp {
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
+                ui.label(RichText::new(ICON_GLOBE).color(COLOR_CYAN_LIGHT).size(15.0));
                 ui.label(
                     RichText::new("df-decode Studio (Editor e Interprete DFD)")
                         .color(COLOR_TEXT_PRIMARY)
@@ -251,7 +223,12 @@ impl LauncherApp {
                         .size(15.0),
                 );
                 ui.add_space(4.0);
-                status_pill(ui, if is_running { "LISTO" } else { "INACTIVO" }, if is_running { COLOR_CYAN } else { COLOR_AMBER });
+                render_pill(
+                    ui,
+                    if is_running { "LISTO" } else { "INACTIVO" },
+                    if is_running { COLOR_CYAN } else { COLOR_AMBER },
+                    None,
+                );
             });
 
             ui.add_space(4.0);
@@ -266,34 +243,41 @@ impl LauncherApp {
             ui.add_space(10.0);
             ui.horizontal_wrapped(|ui| {
                 let open_btn = Button::new(
-                    RichText::new("  ▶  Ejecutar df-decode en Navegador  ")
+                    RichText::new(format!("  {}   Ejecutar df-decode en Navegador  ", ICON_PLAY))
                         .color(Color32::from_rgb(10, 15, 25))
                         .strong()
-                        .size(13.0),
+                        .size(12.5),
                 )
                 .fill(COLOR_CYAN)
                 .stroke(Stroke::new(1.0_f32, COLOR_CYAN_LIGHT))
-                .rounding(Rounding::same(8.0));
+                .rounding(Rounding::same(7.0_f32));
 
                 if ui.add(open_btn).clicked() {
                     self.open_in_browser("");
                 }
 
-                if ui.button("Copiar URL").clicked() {
+                if ui
+                    .add(dark_button(format!("{}  Copiar URL", ICON_COPY), COLOR_TEXT_PRIMARY, COLOR_CARD_BORDER))
+                    .clicked()
+                {
                     ui.ctx().copy_text(local_url.clone());
-                    self.copy_feedback = Some(format!("Copiado: {}", local_url));
+                    self.copy_feedback = Some(format!("{}  Copiado: {}", ICON_CHECK, local_url));
                     self.server.add_log("INFO", &format!("URL copiada al portapapeles: {}", local_url));
                 }
 
-                if self.server.has_tests() && ui.button("Abrir Pruebas").clicked() {
+                if self.server.has_tests()
+                    && ui
+                        .add(dark_button(format!("{}  Abrir Pruebas", ICON_VIAL), COLOR_TEXT_PRIMARY, COLOR_CARD_BORDER))
+                        .clicked()
+                {
                     self.open_in_browser("tests.html");
                 }
             });
 
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                status_pill(ui, &format!("Local: {}", local_url), COLOR_BLUE);
-                status_pill(ui, &format!("Red LAN: {}", lan_url), COLOR_TEXT_MUTED);
+                render_chip(ui, &format!("Local: {}", local_url), COLOR_CYAN_LIGHT);
+                render_chip(ui, &format!("Red LAN: {}", lan_url), COLOR_TEXT_MUTED);
                 if let Some(msg) = &self.copy_feedback {
                     ui.label(RichText::new(msg).color(COLOR_GREEN).size(11.0));
                 }
@@ -306,6 +290,7 @@ impl LauncherApp {
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
+                ui.label(RichText::new(ICON_SERVER).color(COLOR_GREEN).size(15.0));
                 ui.label(
                     RichText::new("Servidor Web Local (Rust Core)")
                         .color(COLOR_TEXT_PRIMARY)
@@ -314,9 +299,9 @@ impl LauncherApp {
                 );
                 ui.add_space(4.0);
                 if is_running {
-                    status_pill(ui, "ACTIVO", COLOR_GREEN);
+                    render_pill(ui, "ACTIVO", COLOR_GREEN, Some(COLOR_GREEN));
                 } else {
-                    status_pill(ui, "DETENIDO", COLOR_RED);
+                    render_pill(ui, "DETENIDO", COLOR_RED, Some(COLOR_RED));
                 }
             });
 
@@ -332,49 +317,47 @@ impl LauncherApp {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 if is_running {
-                    if ui.button("Detener Servidor").clicked() {
+                    if ui
+                        .add(dark_button(format!("{}  Detener Servidor", ICON_POWER), COLOR_TEXT_PRIMARY, COLOR_CARD_BORDER))
+                        .clicked()
+                    {
                         self.server.stop_server();
                     }
                 } else {
                     let start_btn = Button::new(
-                        RichText::new("Iniciar Servidor").color(Color32::from_rgb(10, 15, 25)).strong(),
+                        RichText::new(format!("{}  Iniciar Servidor", ICON_PLAY))
+                            .color(Color32::from_rgb(10, 15, 25))
+                            .strong(),
                     )
-                    .fill(COLOR_GREEN);
+                    .fill(COLOR_GREEN)
+                    .stroke(Stroke::new(1.0_f32, COLOR_GREEN))
+                    .rounding(Rounding::same(7.0_f32));
                     if ui.add(start_btn).clicked() {
                         self.server.start_server();
                     }
                 }
 
-                if ui.button("Reiniciar").clicked() {
+                if ui
+                    .add(dark_button(format!("{}  Reiniciar", ICON_RESTART), COLOR_TEXT_PRIMARY, COLOR_CARD_BORDER))
+                    .clicked()
+                {
                     self.server.restart_server();
                 }
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    egui::Frame {
-                        inner_margin: Margin::symmetric(10.0, 5.0),
-                        rounding: Rounding::same(6.0),
-                        fill: Color32::from_rgb(11, 15, 25),
-                        stroke: Stroke::new(1.0_f32, COLOR_CARD_BORDER),
-                        ..Default::default()
-                    }
-                    .show(ui, |ui| {
-                        ui.label(
-                            RichText::new(format!("Endpoint: http://localhost:{}/health", port))
-                                .monospace()
-                                .color(COLOR_TEXT_MUTED)
-                                .size(11.0),
-                        );
-                    });
+                    render_chip(ui, &format!("Endpoint: http://localhost:{}/health", port), COLOR_TEXT_MUTED);
                 });
             });
         });
 
         ui.add_space(12.0);
 
-        // CARD 3 (Compacta): Documentacion y Repositorio
+        // CARD 3 (Compacta): Documentacion en GitHub
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
+                ui.label(RichText::new(ICON_GITHUB).color(COLOR_TEXT_PRIMARY).size(18.0));
+                ui.add_space(4.0);
                 ui.vertical(|ui| {
                     ui.label(
                         RichText::new("Documentacion Oficial en GitHub")
@@ -390,7 +373,10 @@ impl LauncherApp {
                 });
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button("Abrir GitHub").clicked() {
+                    if ui
+                        .add(dark_button(format!("{}  Abrir GitHub", ICON_EXTERNAL), COLOR_TEXT_PRIMARY, COLOR_BLUE))
+                        .clicked()
+                    {
                         self.open_github_docs();
                     }
                 });
@@ -402,9 +388,13 @@ impl LauncherApp {
         card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Consola de Eventos del Servidor").strong().size(14.0));
+                ui.label(RichText::new(ICON_TERMINAL).color(COLOR_CYAN_LIGHT).size(14.0));
+                ui.label(RichText::new("Consola de Eventos del Servidor").color(COLOR_TEXT_PRIMARY).strong().size(14.0));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button("Limpiar").clicked() {
+                    if ui
+                        .add(dark_button(format!("{}  Limpiar", ICON_TRASH), COLOR_TEXT_PRIMARY, COLOR_CARD_BORDER))
+                        .clicked()
+                    {
                         self.server.clear_logs();
                     }
                     ui.checkbox(&mut self.auto_scroll, "Auto-scroll");
@@ -422,7 +412,7 @@ impl LauncherApp {
 
             egui::Frame {
                 inner_margin: Margin::same(10.0),
-                rounding: Rounding::same(8.0),
+                rounding: Rounding::same(8.0_f32),
                 fill: Color32::from_rgb(9, 13, 22),
                 stroke: Stroke::new(1.0_f32, COLOR_CARD_BORDER),
                 ..Default::default()
@@ -470,6 +460,119 @@ impl LauncherApp {
             });
         });
     }
+}
+
+fn dark_button(text: String, text_color: Color32, border_color: Color32) -> Button<'static> {
+    Button::new(RichText::new(text).color(text_color).size(12.0))
+        .fill(Color32::from_rgb(24, 34, 54))
+        .stroke(Stroke::new(1.0_f32, border_color))
+        .rounding(Rounding::same(7.0_f32))
+}
+
+fn render_tab_button(ui: &mut egui::Ui, is_selected: bool, icon: &str, label: &str) -> bool {
+    let padding = egui::vec2(14.0, 7.0);
+    let (icon_color, label_color) = if is_selected {
+        (COLOR_CYAN_LIGHT, COLOR_TEXT_PRIMARY)
+    } else {
+        (COLOR_TEXT_MUTED, COLOR_TEXT_MUTED)
+    };
+
+    let icon_font = egui::FontId::new(13.0, egui::FontFamily::Name("icons".into()));
+    let label_font = egui::FontId::proportional(12.5);
+
+    let icon_galley = ui.painter().layout_no_wrap(icon.to_string(), icon_font, icon_color);
+    let label_galley = ui.painter().layout_no_wrap(label.to_string(), label_font, label_color);
+
+    let gap = 7.0;
+    let content_size = egui::vec2(
+        icon_galley.size().x + gap + label_galley.size().x,
+        icon_galley.size().y.max(label_galley.size().y),
+    );
+    let total_size = content_size + padding * 2.0;
+
+    let (raw_rect, response) = ui.allocate_exact_size(total_size, egui::Sense::click());
+    let rect = egui::Rect::from_min_size(
+        egui::pos2(raw_rect.min.x.round(), raw_rect.min.y.round()),
+        egui::vec2(total_size.x.round(), total_size.y.round()),
+    );
+
+    let (bg, stroke) = if is_selected {
+        (
+            Color32::from_rgb(28, 38, 60),
+            Stroke::new(1.0_f32, Color32::from_rgb(45, 62, 92)),
+        )
+    } else if response.hovered() {
+        (
+            Color32::from_rgb(20, 28, 44),
+            Stroke::new(1.0_f32, Color32::from_rgb(34, 46, 70)),
+        )
+    } else {
+        (Color32::TRANSPARENT, Stroke::NONE)
+    };
+
+    if bg != Color32::TRANSPARENT || stroke != Stroke::NONE {
+        ui.painter().rect(rect, Rounding::same(7.0_f32), bg, stroke);
+    }
+
+    let icon_size = icon_galley.size();
+    let label_size = label_galley.size();
+
+    ui.painter().galley(
+        egui::pos2(rect.min.x + padding.x, (rect.center().y - icon_size.y / 2.0).round()),
+        icon_galley,
+        icon_color,
+    );
+    ui.painter().galley(
+        egui::pos2(
+            (rect.min.x + padding.x + icon_size.x + gap).round(),
+            (rect.center().y - label_size.y / 2.0).round(),
+        ),
+        label_galley,
+        label_color,
+    );
+
+    response.clicked()
+}
+
+fn register_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        "roboto-regular".to_owned(),
+        egui::FontData::from_static(include_bytes!("../assets/fonts/Roboto-Regular.ttf")),
+    );
+    fonts.font_data.insert(
+        "roboto-medium".to_owned(),
+        egui::FontData::from_static(include_bytes!("../assets/fonts/Roboto-Medium.ttf")),
+    );
+    fonts.font_data.insert(
+        "roboto-bold".to_owned(),
+        egui::FontData::from_static(include_bytes!("../assets/fonts/Roboto-Bold.ttf")),
+    );
+    fonts.font_data.insert(
+        "fa-solid".to_owned(),
+        egui::FontData::from_static(include_bytes!("../assets/fonts/fa-solid-900.ttf")),
+    );
+    fonts.font_data.insert(
+        "fa-brands".to_owned(),
+        egui::FontData::from_static(include_bytes!("../assets/fonts/fa-brands-400.ttf")),
+    );
+
+    let prop = fonts.families.entry(egui::FontFamily::Proportional).or_default();
+    prop.insert(0, "roboto-regular".to_owned());
+    prop.insert(1, "roboto-medium".to_owned());
+    prop.push("fa-solid".to_owned());
+    prop.push("fa-brands".to_owned());
+
+    let mono = fonts.families.entry(egui::FontFamily::Monospace).or_default();
+    mono.push("fa-solid".to_owned());
+    mono.push("fa-brands".to_owned());
+
+    fonts.families.insert(
+        egui::FontFamily::Name("icons".into()),
+        vec!["fa-solid".to_owned(), "fa-brands".to_owned()],
+    );
+
+    ctx.set_fonts(fonts);
 }
 
 fn load_logo_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {

@@ -32,8 +32,8 @@ fn main() -> eframe::Result<()> {
     let initial_file = find_initial_file_arg();
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
-        .with_inner_size([680.0, 560.0])
-        .with_min_inner_size([560.0, 460.0])
+        .with_inner_size([700.0, 580.0])
+        .with_min_inner_size([580.0, 480.0])
         .with_title("df-decode — Launcher & Servidor Local")
         .with_active(true);
 

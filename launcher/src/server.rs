@@ -276,8 +276,12 @@ fn bind_free_port() -> Result<(TcpListener, u16), std::io::Error> {
             return Ok((listener, port));
         }
     }
-    // Respaldo final: puerto efimero asignado por el sistema operativo
-    let listener = TcpListener::bind(("0.0.0.0", 0))?;
+    // Respaldo: puerto efimero asignado por el sistema operativo
+    if let Ok(listener) = TcpListener::bind(("0.0.0.0", 0)) {
+        let port = listener.local_addr()?.port();
+        return Ok((listener, port));
+    }
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
     let port = listener.local_addr()?.port();
     Ok((listener, port))
 }
@@ -305,6 +309,11 @@ fn find_web_root() -> PathBuf {
         if let Some(parent) = cwd.parent() {
             candidates.push(parent.to_path_buf());
         }
+    }
+    #[cfg(unix)]
+    {
+        candidates.push(PathBuf::from("/opt/df-decode"));
+        candidates.push(PathBuf::from("/usr/share/df-decode"));
     }
 
     for dir in &candidates {

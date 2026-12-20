@@ -41,11 +41,14 @@ impl LauncherApp {
                 match server.register_pending_file(&file_path) {
                     Ok(file_id) => {
                         let url = format!("http://localhost:{}/?open={}", port, file_id);
-                        if let Err(err) = open::that(&url) {
-                            server.add_log("WARN", &format!("No se pudo abrir navegador automaticamente: {}", err));
-                        } else {
-                            server.add_log("OK", &format!("Redirigiendo al navegador: {}", url));
-                        }
+                        launch_url_async(
+                            &server,
+                            url.clone(),
+                            "OK",
+                            format!("Redirigiendo al navegador: {}", url),
+                            "WARN",
+                            "No se pudo abrir navegador automaticamente",
+                        );
                     }
                     Err(err) => server.add_log("ERROR", &err),
                 }
@@ -78,20 +81,44 @@ impl LauncherApp {
         } else {
             format!("http://localhost:{}/{}", port, clean)
         };
-        if let Err(err) = open::that(&url) {
-            self.server.add_log("ERROR", &format!("Error abriendo navegador: {}", err));
-        } else {
-            self.server.add_log("OK", &format!("Navegador abierto en {}", url));
-        }
+        launch_url_async(
+            &self.server,
+            url.clone(),
+            "OK",
+            format!("Navegador abierto en {}", url),
+            "ERROR",
+            "Error abriendo navegador",
+        );
     }
 
     fn open_github_docs(&self) {
-        if let Err(err) = open::that(GITHUB_DOCS_URL) {
-            self.server.add_log("ERROR", &format!("No se pudo abrir GitHub: {}", err));
-        } else {
-            self.server.add_log("INFO", &format!("Abriendo documentacion en GitHub: {}", GITHUB_DOCS_URL));
-        }
+        launch_url_async(
+            &self.server,
+            GITHUB_DOCS_URL.to_string(),
+            "INFO",
+            format!("Abriendo documentacion en GitHub: {}", GITHUB_DOCS_URL),
+            "ERROR",
+            "No se pudo abrir GitHub",
+        );
     }
+}
+
+fn launch_url_async(
+    server: &Arc<ServerManager>,
+    url: String,
+    ok_level: &'static str,
+    ok_msg: String,
+    err_level: &'static str,
+    err_prefix: &'static str,
+) {
+    let srv = Arc::clone(server);
+    std::thread::spawn(move || {
+        if let Err(err) = open::that_detached(&url) {
+            srv.add_log(err_level, &format!("{}: {}", err_prefix, err));
+        } else {
+            srv.add_log(ok_level, &ok_msg);
+        }
+    });
 }
 
 impl eframe::App for LauncherApp {
@@ -100,7 +127,6 @@ impl eframe::App for LauncherApp {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        apply_theme(ctx);
 
         let is_running = self.server.is_running();
         let port = self.server.current_port();

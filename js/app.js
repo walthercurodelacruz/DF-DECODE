@@ -1829,6 +1829,9 @@
       } else if (e.key === 'F7') {
         e.preventDefault();
         handleCommandAction('run-step');
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'F2') {
+        e.preventDefault();
+        handleCommandAction('run-stop');
       } else if (e.key === 'F4') {
         e.preventDefault();
         openEvaluatorModal();
@@ -1841,6 +1844,9 @@
       } else if (e.key === 'Enter' && state.selectedNodeId) {
         e.preventDefault();
         openEditNodeModal(state.selectedNodeId);
+      } else if (e.altKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        handleCommandAction('new-project');
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         undo();
@@ -1849,7 +1855,7 @@
         redo();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        saveAsDFDX();
+        saveAsDFX();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
         e.preventDefault();
         triggerOpenFile();
@@ -1865,6 +1871,15 @@
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') {
         e.preventDefault();
         createNewSubprogramInteractive();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        handleCommandAction('zoom-in');
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '-') {
+        e.preventDefault();
+        handleCommandAction('zoom-out');
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '0') {
+        e.preventDefault();
+        handleCommandAction('zoom-reset');
       } else if (e.key === '1') setActiveTool('ASIGNACION');
       else if (e.key === '2') setActiveTool('CICLOMIENTRAS');
       else if (e.key === '3') setActiveTool('CICLOPARA');

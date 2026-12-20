@@ -1,5 +1,5 @@
 /**
- * df-decode v1.0 — Motor de Ejecución Paso a Paso y Depuración (Intérprete Asíncrono)
+ * df-decode v1.1 — Motor de Ejecución Paso a Paso y Depuración (Intérprete Asíncrono)
  *
  * Implementación original de ejecución e inspección inspirada en el software clásico DFD:
  * - Basado en generadores asíncronos (yield por cada objeto del diagrama) para permitir:
@@ -100,6 +100,7 @@
     }
 
     stop() {
+      const wasWaitingIO = this.status === 'WAITING_IO';
       this.inBurst = false;
       if (this.timer) {
         clearTimeout(this.timer);
@@ -108,6 +109,9 @@
       this.status = 'IDLE';
       this.currentNodeId = null;
       this.generator = null;
+      if (wasWaitingIO && this.callbacks.onCancelIO) {
+        this.callbacks.onCancelIO();
+      }
       this.notifyState();
     }
 

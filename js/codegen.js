@@ -149,6 +149,17 @@
     return parseOr();
   }
 
+  function isStringAst(node) {
+    if (!node) return false;
+    if (node.type === 'STRING') return true;
+    if (node.type === 'PAREN') return isStringAst(node.expr);
+    if (node.type === 'FUNC_CALL' && node.name && node.name.toUpperCase() === 'SUBSTRING') return true;
+    if (node.type === 'BINARY' && node.op === '+') {
+      return isStringAst(node.left) || isStringAst(node.right);
+    }
+    return false;
+  }
+
   function generateExprFromAst(node, lang, arrayNames, options = { anglesInDegrees: true }) {
     if (!node) return '';
     const deg = !options || options.anglesInDegrees !== false;
@@ -172,16 +183,31 @@
           else if (lang === 'python') op = 'not ';
           else op = '!';
         }
-        return `${op}${generateExprFromAst(node.right, lang, arrayNames, options)}`;
+        const rightCode = generateExprFromAst(node.right, lang, arrayNames, options);
+        // En JS, un operador unario inmediatamente antes de ** requiere paréntesis explícitos: -(2 ** 2)
+        if (lang === 'javascript' && (op === '-' || op === '+') && node.right && node.right.type === 'BINARY' && node.right.op === '^') {
+          return `${op}(${rightCode})`;
+        }
+        return `${op}${rightCode}`;
       }
       case 'BINARY': {
         const op = node.op.toUpperCase();
-        const leftCode = generateExprFromAst(node.left, lang, arrayNames, options);
-        const rightCode = generateExprFromAst(node.right, lang, arrayNames, options);
+        let leftCode = generateExprFromAst(node.left, lang, arrayNames, options);
+        let rightCode = generateExprFromAst(node.right, lang, arrayNames, options);
         if (op === '^') {
           if (lang === 'pseudocode') return `${leftCode} ^ ${rightCode}`;
-          if (lang === 'python' || lang === 'javascript') return `${leftCode} ** ${rightCode}`;
+          if (lang === 'python' || lang === 'javascript') {
+            if (lang === 'javascript' && node.left && node.left.type === 'UNARY') {
+              leftCode = `(${leftCode})`;
+            }
+            return `${leftCode} ** ${rightCode}`;
+          }
           if (lang === 'cpp') return `pow(${leftCode}, ${rightCode})`;
+        }
+        if (lang === 'cpp' && op === '+' && (isStringAst(node.left) || isStringAst(node.right))) {
+          if (node.left && node.left.type === 'STRING') leftCode = `string(${leftCode})`;
+          if (node.right && node.right.type === 'STRING') rightCode = `string(${rightCode})`;
+          return `${leftCode} + ${rightCode}`;
         }
         if (op === 'MOD') {
           if (lang === 'pseudocode') return `${leftCode} MOD ${rightCode}`;
@@ -257,9 +283,9 @@
           if (lang === 'cpp') return `sqrt(${args[0]})`;
         }
         if (fn === 'LEN') {
-          if (lang === 'python') return `len(${args[0]})`;
+          if (lang === 'python') return `len(str(${args[0]}))`;
           if (lang === 'javascript') return `String(${args[0]}).length`;
-          if (lang === 'cpp') return `${args[0]}.length()`;
+          if (lang === 'cpp') return `dfd_str(${args[0]}).length()`;
         }
         if (fn === 'SIN' || fn === 'COS' || fn === 'TAN') {
           const low = fn.toLowerCase();
@@ -388,7 +414,8 @@
         subs.set(String(s.name).toUpperCase(), {
           sheet: s,
           formals: splitCommas(s.params),
-          outs: new Set()
+          outs: new Set(),
+          arrayParams: new Map()
         });
       }
     }
@@ -434,13 +461,31 @@
         });
       }
     }
+
+    // Segunda pasada: detectar parámetros formales usados como arreglos (lectura o escritura)
+    let arrChanged = true;
+    while (arrChanged) {
+      arrChanged = false;
+      for (const info of subs.values()) {
+        const formalsUp = new Set(info.formals.map(f => f.toUpperCase()));
+        const { allArrays } = collectLocals(info.sheet, subs);
+        for (const arr of allArrays) {
+          const up = arr.name.toUpperCase();
+          if (formalsUp.has(up) && !info.arrayParams.has(up)) {
+            info.arrayParams.set(up, { dims: arr.dims });
+            arrChanged = true;
+          }
+        }
+      }
+    }
+
     return subs;
   }
 
   function collectLocals(sheet, subs) {
     const formalsUp = new Set(splitCommas(sheet.params).map(f => f.toUpperCase()));
     const used = new Map();
-    const arrays = new Map(); // NAME_UP -> { name, maxIdx: 0 }
+    const arrays = new Map(); // NAME_UP -> { name, dims, maxDims }
 
     const touch = (name, extra) => {
       if (!IDENT_RE.test(name) || formalsUp.has(name.toUpperCase())) return;
@@ -466,6 +511,47 @@
       arrays.set(up, cur);
     };
 
+    const scanExprArrays = (exprStr) => {
+      if (!exprStr || !global.DFDEvaluator || !global.DFDEvaluator.tokenize) return;
+      try {
+        const tokens = global.DFDEvaluator.tokenize(exprStr);
+        for (let i = 0; i < tokens.length - 1; i++) {
+          if (tokens[i].type === 'IDENT' && tokens[i + 1].type === 'LPAREN') {
+            const name = tokens[i].value;
+            if (subs && subs.has(name.toUpperCase())) continue;
+            // Extraer contenido entre paréntesis respetando anidamiento para contar dimensiones
+            let depth = 0;
+            let dimCount = 1;
+            let maxIdx = 10;
+            let j = i + 1;
+            for (; j < tokens.length; j++) {
+              if (tokens[j].type === 'LPAREN') depth++;
+              else if (tokens[j].type === 'RPAREN') {
+                depth--;
+                if (depth === 0) break;
+              } else if (tokens[j].type === 'COMMA' && depth === 1) {
+                dimCount++;
+              } else if (tokens[j].type === 'NUMBER' && depth === 1 && Number.isInteger(tokens[j].value) && tokens[j].value > maxIdx) {
+                maxIdx = tokens[j].value;
+              }
+            }
+            const dummyParts = new Array(dimCount).fill(String(maxIdx));
+            registerArray(name, dummyParts.join(','));
+          }
+        }
+      } catch (_) {}
+    };
+
+    const isExprString = (exprStr) => {
+      if (!exprStr || !global.DFDEvaluator || !global.DFDEvaluator.tokenize) return false;
+      try {
+        const ast = parseExprTree(global.DFDEvaluator.tokenize(exprStr));
+        return isStringAst(ast);
+      } catch (_) {
+        return false;
+      }
+    };
+
     walkNodes(sheet.body, (n) => {
       if (n.type === 'ASIGNACION') {
         for (const a of n.assignments || []) {
@@ -474,8 +560,9 @@
           if (m) {
             registerArray(m[1], m[2]);
           } else {
-            touch(t, { isString: /['"]/.test(a.expr || '') });
+            touch(t, { isString: isExprString(a.expr || '') });
           }
+          scanExprArrays(a.expr || '');
         }
       } else if (n.type === 'LECTURA') {
         for (const v of splitCommas(n.text)) {
@@ -483,12 +570,37 @@
           if (m) registerArray(m[1], m[2]);
           else touch(v);
         }
+      } else if (n.type === 'IMPRESION') {
+        scanExprArrays(n.text || '');
+      } else if (n.type === 'DECISION' || n.type === 'CICLOMIENTRAS') {
+        scanExprArrays(n.condition || '');
+      } else if (n.type === 'CICLOPARA') {
+        const c = (n.counter || '').trim();
+        const m = c.match(ARRAY_TARGET_RE);
+        if (m) registerArray(m[1], m[2]);
+        else touch(c);
+        scanExprArrays(n.start || '');
+        scanExprArrays(n.end || '');
+        scanExprArrays(n.step || '');
       } else if (n.type === 'LLAMADA') {
-        for (const act of splitCommas(n.args)) {
+        const callee = subs ? subs.get(String(n.subName || '').trim().toUpperCase()) : null;
+        const actuals = splitCommas(n.args);
+        actuals.forEach((act, idx) => {
           const m = act.match(ARRAY_TARGET_RE);
-          if (m) registerArray(m[1], m[2]);
-          else touch(act, { callArg: true });
-        }
+          if (m) {
+            registerArray(m[1], m[2]);
+          } else {
+            scanExprArrays(act);
+            if (callee && callee.arrayParams && callee.formals[idx] && callee.arrayParams.has(callee.formals[idx].toUpperCase())) {
+              if (IDENT_RE.test(act)) {
+                const dimInfo = callee.arrayParams.get(callee.formals[idx].toUpperCase());
+                registerArray(act, new Array(dimInfo.dims).fill('10').join(','));
+              }
+            } else {
+              touch(act, { callArg: true });
+            }
+          }
+        });
       }
     });
 
@@ -500,18 +612,26 @@
     }
 
     const names = [];
-    for (const [name, info] of used) names.push({ name, callArg: info.callArg, isString: info.isString });
-    return { locals: names, arrays: Array.from(arrays.values()), arraySet: new Set(arrays.keys()) };
+    const stringSet = new Set();
+    for (const [name, info] of used) {
+      names.push({ name, callArg: info.callArg, isString: info.isString });
+      if (info.isString) stringSet.add(name.toUpperCase());
+    }
+    const allArrays = Array.from(arrays.values());
+    const localArrays = allArrays.filter(a => !formalsUp.has(a.name.toUpperCase()));
+    return { locals: names, arrays: localArrays, allArrays, arraySet: new Set(arrays.keys()), stringSet };
   }
 
   function scanNeeds(project) {
     let needsMath = false;
     let needsRandom = false;
+    let needsLen = false;
     function scanText(str) {
       if (!str) return;
       const up = str.toUpperCase();
       if (/\b(SQRT|SIN|COS|TAN|SINH|COSH|TANH|ASIN|ACOS|ATAN|LN|LOG|EXP)\b/.test(up)) needsMath = true;
       if (/\b(RANDOM|ALEATORIO)\b/.test(up)) needsRandom = true;
+      if (/\bLEN\s*\(/.test(up)) needsLen = true;
     }
     walkNodes(project.sheets.flatMap(s => s.body), (n) => {
       if (n.type === 'ASIGNACION') for (const a of n.assignments || []) scanText(a.expr);
@@ -520,7 +640,7 @@
       else if (n.type === 'IMPRESION') scanText(n.text);
       else if (n.type === 'LLAMADA') scanText(n.args);
     });
-    return { needsMath, needsRandom };
+    return { needsMath, needsRandom, needsLen };
   }
 
   function isNegativeStep(step) {
@@ -541,17 +661,11 @@
 
   function formatPythonPrint(text, arraySet, options) {
     const items = global.DFDEvaluator.splitTopLevelCommas(text || "''");
-    const cleaned = items.map((it, idx) => {
-      const trimmed = it.trim();
-      if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
-        let str = trimmed.slice(1, -1);
-        if (idx < items.length - 1 && str.endsWith(' ')) str = str.slice(0, -1);
-        if (idx > 0 && str.startsWith(' ')) str = str.slice(1);
-        return `"${str}"`;
-      }
-      return translateExpr(trimmed, 'python', arraySet, options);
-    });
-    return `print(${cleaned.join(', ')})`;
+    const cleaned = items.map(it => translateExpr(it.trim(), 'python', arraySet, options));
+    if (cleaned.length > 1) {
+      return `print(${cleaned.join(', ')}, sep="")`;
+    }
+    return `print(${cleaned[0] || '""'})`;
   }
 
   function buildPythonArrayInit(maxDims) {
@@ -681,7 +795,7 @@
     const subs = analyzeProject(project);
 
     function emitSheet(sheet, isMain) {
-      const { locals, arrays, arraySet } = collectLocals(sheet, subs);
+      const { locals, arrays, arraySet, stringSet } = collectLocals(sheet, subs);
 
       function emitNodes(nodes, lvl) {
         if (!nodes || nodes.length === 0) {
@@ -702,7 +816,12 @@
               const vars = splitCommas(n.text || 'x');
               for (const v of vars) {
                 const targetStr = translateTarget(v, 'python', arraySet, options);
-                out.push(`${indent(lvl)}${targetStr} = float(input("Ingrese ${v}: "))`);
+                const isStr = stringSet.has(v.trim().toUpperCase());
+                out.push(
+                  isStr
+                    ? `${indent(lvl)}${targetStr} = input("Ingrese ${v}: ")`
+                    : `${indent(lvl)}${targetStr} = float(input("Ingrese ${v}: "))`
+                );
               }
               break;
             }
@@ -790,7 +909,7 @@
     const subs = analyzeProject(project);
 
     function emitSheet(sheet, isMain) {
-      const { locals, arrays, arraySet } = collectLocals(sheet, subs);
+      const { locals, arrays, arraySet, stringSet } = collectLocals(sheet, subs);
 
       function emitNodes(nodes, lvl) {
         for (const n of nodes) {
@@ -807,7 +926,12 @@
               const vars = splitCommas(n.text || 'x');
               for (const v of vars) {
                 const targetStr = translateTarget(v, 'javascript', arraySet, options);
-                out.push(`${indent(lvl, 2)}${targetStr} = Number(prompt("Ingrese ${v}:"));`);
+                const isStr = stringSet.has(v.trim().toUpperCase());
+                out.push(
+                  isStr
+                    ? `${indent(lvl, 2)}${targetStr} = prompt("Ingrese ${v}:") ?? "";`
+                    : `${indent(lvl, 2)}${targetStr} = Number(prompt("Ingrese ${v}:"));`
+                );
               }
               break;
             }
@@ -831,12 +955,16 @@
               out.push(`${indent(lvl, 2)}}`);
               break;
             case 'CICLOPARA': {
-              const c = n.counter || 'i';
+              const c = translateTarget(n.counter || 'i', 'javascript', arraySet, options);
               const st = translateExpr(n.start || '1', 'javascript', arraySet, options);
               const en = translateExpr(n.end || '10', 'javascript', arraySet, options);
               const sp = translateExpr(n.step || '1', 'javascript', arraySet, options);
-              const cmp = isNegativeStep(n.step) ? '>=' : '<=';
-              out.push(`${indent(lvl, 2)}for (let ${c} = ${st}; ${c} ${cmp} ${en}; ${c} += ${sp}) {`);
+              const rawStep = String(n.step || '1').trim();
+              const numStep = Number(rawStep);
+              const condExpr = (!Number.isNaN(numStep) && rawStep !== '')
+                ? `${c} ${numStep < 0 ? '>=' : '<='} ${en}`
+                : `((${sp}) >= 0 ? ${c} <= ${en} : ${c} >= ${en})`;
+              out.push(`${indent(lvl, 2)}for (${c} = ${st}; ${condExpr}; ${c} += ${sp}) {`);
               emitNodes(n.body || [], lvl + 1);
               out.push(`${indent(lvl, 2)}}`);
               break;
@@ -898,16 +1026,22 @@
 
   function generateCpp(project) {
     const options = { anglesInDegrees: project.anglesInDegrees !== false };
-    const { needsRandom } = scanNeeds(project);
+    const { needsRandom, needsLen } = scanNeeds(project);
     const out = [
       '#include <iostream>',
       '#include <cmath>',
       '#include <string>',
       '#include <vector>',
+      ...(needsLen ? ['#include <sstream>'] : []),
       ...(needsRandom ? ['#include <cstdlib>', '#include <ctime>'] : []),
       'using namespace std;',
       ''
     ];
+    if (needsLen) {
+      out.push('inline string dfd_str(const string& s) { return s; }');
+      out.push('inline string dfd_str(double v) { ostringstream os; os << v; return os.str(); }');
+      out.push('');
+    }
     const subs = analyzeProject(project);
 
     function emitSheet(sheet, isMain) {
@@ -954,9 +1088,16 @@
               out.push(`${pad}}`);
               break;
             case 'CICLOPARA': {
-              const c = n.counter || 'i';
-              const cmp = isNegativeStep(n.step) ? '>=' : '<=';
-              out.push(`${pad}for (double ${c} = ${translateExpr(n.start || '1', 'cpp', arraySet, options)}; ${c} ${cmp} ${translateExpr(n.end || '10', 'cpp', arraySet, options)}; ${c} += ${translateExpr(n.step || '1', 'cpp', arraySet, options)}) {`);
+              const c = translateTarget(n.counter || 'i', 'cpp', arraySet, options);
+              const st = translateExpr(n.start || '1', 'cpp', arraySet, options);
+              const en = translateExpr(n.end || '10', 'cpp', arraySet, options);
+              const sp = translateExpr(n.step || '1', 'cpp', arraySet, options);
+              const rawStep = String(n.step || '1').trim();
+              const numStep = Number(rawStep);
+              const condExpr = (!Number.isNaN(numStep) && rawStep !== '')
+                ? `${c} ${numStep < 0 ? '>=' : '<='} ${en}`
+                : `((${sp}) >= 0 ? ${c} <= ${en} : ${c} >= ${en})`;
+              out.push(`${pad}for (${c} = ${st}; ${condExpr}; ${c} += ${sp}) {`);
               emitNodes(n.body || [], lvl + 1);
               out.push(`${pad}}`);
               break;
@@ -999,8 +1140,8 @@
 
     function signature(s) {
       const info = subs.get(String(s.name).toUpperCase());
-      const { arrays } = collectLocals(s, subs);
-      const arrMap = new Map(arrays.map(a => [a.name.toUpperCase(), a]));
+      const { allArrays } = collectLocals(s, subs);
+      const arrMap = new Map(allArrays.map(a => [a.name.toUpperCase(), a]));
       const params = info.formals.map(f => {
         const arrInfo = arrMap.get(f.toUpperCase());
         if (arrInfo) return `${cppVectorType(arrInfo.dims)} &${f}`;

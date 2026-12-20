@@ -1,5 +1,5 @@
 /**
- * df-decode v1.0 — Motor de Layout Automático y Renderizado SVG
+ * df-decode v1.1 — Motor de Layout Automático y Renderizado SVG
  *
  * Implementación original en SVG vectorial inspirada en la disposición clásica de DFD:
  * - Calcula recursivamente el ancho izquierdo (leftW), ancho derecho (rightW) y alto (height)

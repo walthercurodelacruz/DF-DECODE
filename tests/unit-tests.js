@@ -294,6 +294,15 @@
       assertThrows(() => assignToTarget('MOD', 5, sym), 'reservada');
       assertThrows(() => assignToTarget('VERDADERO', 5, sym), 'reservada');
       assertThrows(() => assignToTarget('V(1.5)', 10, sym), 'enteros');
+      assertThrows(() => assignToTarget('V(1,)', 10, sym), 'vacío');
+      assertThrows(() => assignToTarget('V(,1)', 10, sym), 'vacío');
+    });
+
+    it('Evita interpretar Infinity o literales hexadecimales como números en parseUserInputValue', () => {
+      assertEqual(parseUserInputValue('Infinity'), 'Infinity');
+      assertEqual(parseUserInputValue('0x10'), '0x10');
+      assertEqual(parseUserInputValue('3.14'), 3.14);
+      assertEqual(parseUserInputValue('-1.5e2'), -150);
     });
   });
 
@@ -381,6 +390,12 @@
 
       // 3. Rechaza cabeceras .dfd incompletas o inválidas
       assertThrows(() => parseClassicDFD('Solo dice Dfd sin copyright\n1\n1\n1\n0\n0\n1\n'), 'cabecera válida');
+
+      // 4. Valida esquema de hojas/nodos e índice activo en .dfx
+      assertThrows(() => parseDFX('{"sheets":[{"name":"Principal","body":"invalido"}]}'), 'lista de bloques');
+      assertThrows(() => parseDFX('{"sheets":[{"name":"Principal","body":[{"type":"DESCONOCIDO"}]}]}'), 'Bloque inválido');
+      const negIdxDfx = parseDFX('{"activeSheetIndex":-3,"sheets":[{"name":"Principal","body":[]}]}');
+      assertEqual(negIdxDfx.activeSheetIndex, 0);
     });
   });
 
@@ -487,6 +502,7 @@
       proj.sheets[0].body = [createNode('LECTURA', { text: 'X' })];
       let errorCalled = false;
       let inputRequested = false;
+      let cancelIOCalled = false;
       const interp = new DFDInterpreter({
         getSpeedDelay: () => 0,
         requestInput: async () => {
@@ -496,11 +512,13 @@
           err.isCancelled = true;
           throw err;
         },
+        onCancelIO: () => { cancelIOCalled = true; },
         onError: () => { errorCalled = true; }
       });
       interp.start(proj, 'RUN');
       await new Promise(r => setTimeout(r, 30));
       assertEqual(inputRequested, true, 'Debe haber alcanzado el nodo Lectura');
+      assertEqual(cancelIOCalled, true, 'Debe invocar onCancelIO al detener en WAITING_IO');
       assertEqual(errorCalled, false, 'No debe invocar onError al cancelar');
       assertEqual(interp.status, 'IDLE', 'El estado debe quedar en IDLE');
     });
@@ -646,6 +664,50 @@
       assertEqual(cpp.includes('!(true && false)'), true, 'C++ NAND');
     });
 
+    it('Maneja arreglos de solo lectura en subprogramas, -2^2 en JS, LEN numérico, cadenas en C++ y contadores Para', () => {
+      const proj = createEmptyProject();
+      const sub = createSubprogramSheet('SumarArr', 'A, n', '');
+      sub.body = [
+        createNode('ASIGNACION', { assignments: [{ target: 's', expr: 'A(1) + A(2)' }] }),
+        createNode('IMPRESION', { text: "'Suma: ', s" })
+      ];
+      proj.sheets[0].body = [
+        createNode('ASIGNACION', {
+          assignments: [
+            { target: 'Arr(1)', expr: '5' },
+            { target: 'Arr(2)', expr: '7' },
+            { target: 'negPow', expr: '-2 ^ 2' },
+            { target: 'numLen', expr: 'LEN(1234)' },
+            { target: 'saludo', expr: "'Hola ' + 'Mundo'" }
+          ]
+        }),
+        createNode('LLAMADA', { subName: 'SumarArr', args: 'Arr, 2' }),
+        createNode('CICLOPARA', { counter: 'k', start: '1', end: '3', step: 'paso', body: [] }),
+        createNode('IMPRESION', { text: 'k' })
+      ];
+      proj.sheets.push(sub);
+
+      const py = generateCode(proj, 'python');
+      assertEqual(py.includes('s = A[0] + A[1]'), true, 'Python lee arreglo de solo lectura');
+      assertEqual(py.includes('numLen = len(str(1234))'), true, 'Python LEN numérico usa str()');
+      assertEqual(py.includes('print("Suma: ", s, sep="")'), true, 'Python print multi-item conserva espacios con sep=""');
+
+      const js = generateCode(proj, 'javascript');
+      assertEqual(js.includes('negPow = -(2 ** 2);'), true, 'JS envuelve unario antes de **');
+      assertEqual(js.includes('s = A[0] + A[1];'), true, 'JS lee arreglo de solo lectura');
+      assertEqual(js.includes('let k;'), true, 'JS declara contador k fuera del for');
+      assertEqual(js.includes('((paso) >= 0 ? k <= 3 : k >= 3)'), true, 'JS soporta paso dinámico en Para');
+      // Verificar que el JS generado es sintácticamente válido
+      new Function(js);
+
+      const cpp = generateCode(proj, 'cpp');
+      assertEqual(cpp.includes('void SumarArr(vector<double> &A, double n)'), true, 'C++ tipa parámetro arreglo de solo lectura');
+      assertEqual(cpp.includes('s = A[0] + A[1];'), true, 'C++ lee arreglo de solo lectura');
+      assertEqual(cpp.includes('numLen = dfd_str(1234).length();'), true, 'C++ LEN numérico usa dfd_str');
+      assertEqual(cpp.includes('saludo = string("Hola ") + string("Mundo");'), true, 'C++ envuelve literales en concatenación');
+      assertEqual(cpp.includes('double k = 0;'), true, 'C++ declara contador k fuera del for');
+    });
+
     it('Calcula métricas de layout recursivo sin dimensiones negativas ni NaN', () => {
       for (const ex of EXAMPLES) {
         const proj = ex.build();
@@ -774,7 +836,7 @@
   if (isNode && require.main === module) {
     runAllTests().then(summary => {
       console.log('\n======================================================');
-      console.log('DF-DECODE v1.0 — REPORTE DE PRUEBAS UNITARIAS');
+      console.log('DF-DECODE v1.1 — REPORTE DE PRUEBAS UNITARIAS');
       console.log('======================================================\n');
       for (const s of summary.results) {
         console.log(`[SUITE] ${s.name}`);

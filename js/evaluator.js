@@ -213,11 +213,12 @@
    * Separa una lista de expresiones separadas por comas en el nivel superior
    * (respetando paréntesis y comillas), útil para Lectura, Impresión y Llamadas.
    */
-  function splitTopLevelCommas(str) {
+  function splitTopLevelCommas(str, keepEmpty = false) {
     const items = [];
     let current = '';
     let depth = 0;
     let inQuote = null;
+    let sawComma = false;
 
     for (let i = 0; i < str.length; i++) {
       const ch = str[i];
@@ -244,11 +245,12 @@
       } else if (ch === ',' && depth === 0) {
         items.push(current.trim());
         current = '';
+        sawComma = true;
       } else {
         current += ch;
       }
     }
-    if (current.trim().length > 0) {
+    if (current.trim().length > 0 || (keepEmpty && sawComma)) {
       items.push(current.trim());
     }
     return items;
@@ -721,9 +723,12 @@
     if (insideParens === undefined) {
       return { name, indices: null };
     }
-    const idxExprs = splitTopLevelCommas(insideParens);
+    const idxExprs = splitTopLevelCommas(insideParens, true);
     if (idxExprs.length === 0) {
       throw new Error(`Faltan subíndices en el arreglo "${name}()".`);
+    }
+    if (idxExprs.some(e => e === '')) {
+      throw new Error(`Subíndice vacío en el arreglo "${name}".`);
     }
     const indices = idxExprs.map(e => evaluateExpression(e, symbolTable, options));
     for (const idx of indices) {
@@ -765,9 +770,11 @@
       return trimmed.slice(1, -1);
     }
 
-    const num = Number(trimmed);
-    if (!Number.isNaN(num)) {
-      return num;
+    if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) {
+      const num = Number(trimmed);
+      if (Number.isFinite(num)) {
+        return num;
+      }
     }
 
     // Si el usuario escribe texto sin comillas en Lectura, lo tratamos amigablemente como cadena

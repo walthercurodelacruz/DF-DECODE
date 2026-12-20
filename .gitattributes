@@ -1,0 +1,19 @@
+* text=auto
+
+# Scripts y artefactos Linux siempre con LF
+*.sh text eol=lf
+scripts/postinst text eol=lf
+scripts/postrm text eol=lf
+
+# Scripts e instaladores Windows con CRLF
+*.bat text eol=crlf
+*.iss text eol=crlf
+
+# Codigo fuente multiplataforma
+*.rs text eol=lf
+*.toml text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.md text eol=lf

@@ -3,7 +3,9 @@ node_modules/
 
 # Builds y paquetes de escritorio
 dist/
+dist-installer/
 build/
+launcher/target/
 
 # Archivos de sistema
 .DS_Store

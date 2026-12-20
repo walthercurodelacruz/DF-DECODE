@@ -14,10 +14,11 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Linux-.deb%20%7C%20.rpm%20%7C%20AppImage-f59e0b?style=flat-square&logo=linux&logoColor=white" alt="Linux" />
-    <img src="https://img.shields.io/badge/Windows-Instalador%20NSIS%20x64-0078d4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
+    <img src="https://img.shields.io/badge/Linux-.deb%20%7C%20.rpm-f59e0b?style=flat-square&logo=linux&logoColor=white" alt="Linux" />
+    <img src="https://img.shields.io/badge/Windows-Instalador%20Inno%20Setup%20x64-0078d4?style=flat-square&logo=windows&logoColor=white" alt="Windows" />
+    <img src="https://img.shields.io/badge/Launcher-Rust%20Nativo%20%2B%20Navegador-06b6d4?style=flat-square&logo=rust&logoColor=white" alt="Rust Launcher" />
     <img src="https://img.shields.io/badge/Web-PWA%20100%25%20Offline-7c3aed?style=flat-square&logo=pwa&logoColor=white" alt="PWA Offline" />
-    <img src="https://img.shields.io/badge/Pruebas-35%2F35%20Aprobadas-10b981?style=flat-square&logo=checkmarx&logoColor=white" alt="Tests 35/35" />
+    <img src="https://img.shields.io/badge/Pruebas-37%2F37%20Aprobadas-10b981?style=flat-square&logo=checkmarx&logoColor=white" alt="Tests 37/37" />
   </p>
 
   <br />
@@ -28,7 +29,7 @@
 
 ## <i class="fa-solid fa-circle-info"></i> Descripción General
 
-**df-decode `v1.0`** es una plataforma multiplataforma (Web PWA y Escritorio con Electron) concebida para la enseñanza y el aprendizaje de la lógica algorítmica mediante diagramas de flujo de datos estructurados. Permite construir algoritmos visualmente, ejecutarlos en tiempo real o instrucción por instrucción, inspeccionar la memoria, generar tablas de prueba de escritorio y traducir el diagrama en vivo a lenguajes de programación reales.
+**df-decode `v1.0`** es una plataforma multiplataforma (Web PWA y Launcher Nativo en Rust con servidor HTTP embebido) concebida para la enseñanza y el aprendizaje de la lógica algorítmica mediante diagramas de flujo de datos estructurados. Permite construir algoritmos visualmente, ejecutarlos en tiempo real o instrucción por instrucción, inspeccionar la memoria, generar tablas de prueba de escritorio y traducir el diagrama en vivo a lenguajes de programación reales desde tu navegador.
 
 ---
 
@@ -61,7 +62,7 @@
 * **<i class="fa-solid fa-file-import"></i> Interoperabilidad de Formatos y Enlaces Compartibles:**
   Formato nativo estructurado **`.dfx`** (JSON), retrocompatibilidad con **`.dfdx`** y lectura/exportación binaria compatible con archivos clásicos **`.dfd`** (codificación Latin-1 / Windows-1252 y UTF-8). Incluye generación de enlaces directos compartibles mediante hash Base64URL (`#dfx=...`) y autoguardado local.
 * **<i class="fa-solid fa-wifi"></i> Arquitectura 100% Offline:**
-  Iconografía **Font Awesome** y recursos empaquetados localmente dentro de la aplicación, garantizando funcionamiento completo sin conexión a Internet tanto en los instaladores de escritorio (`.deb`, `.rpm`, `.AppImage`, `.exe`) como en la PWA instalable.
+  Iconografía **Font Awesome** y recursos empaquetados localmente dentro de la aplicación, garantizando funcionamiento completo sin conexión a Internet tanto mediante el **Launcher Nativo** (`.deb`, `.rpm`, `.exe`) como en la PWA instalable.
 
 ---
 
@@ -73,7 +74,10 @@ DF-DECODE/
 ├── tests.html                 # Ejecutor visual de pruebas unitarias en navegador
 ├── manifest.json              # Manifiesto Web App (PWA v1.0)
 ├── sw.js                      # Service Worker para funcionamiento offline
-├── package.json               # Configuración del proyecto, scripts y electron-builder (v1.0.0)
+├── package.json               # Configuración del proyecto y scripts (v1.0.0)
+├── installer.iss              # Script de Inno Setup 6 para instalador Windows (.exe)
+├── build-installer.bat        # Constructor automatizado del instalador Windows
+├── start-launcher.bat         # Lanzador rápido en Windows
 ├── LICENSE                    # Licencia GNU General Public License v3.0 (GPLv3)
 ├── assets/
 │   ├── icon.svg               # Icono vectorial de la aplicación
@@ -83,9 +87,13 @@ DF-DECODE/
 │   └── fontawesome/           # Iconografía Font Awesome 6.5.2 local para uso offline
 ├── css/
 │   └── styles.css             # Sistema de diseño y temas (Oscuro, Claro y Clásico Retro)
-├── electron/
-│   ├── main.js                # Proceso principal de Electron, IPC y asociación de archivos
-│   └── preload.js             # Puente seguro con Context Isolation y Sandbox
+├── launcher/
+│   ├── Cargo.toml             # Manifiesto del launcher nativo en Rust (eframe/egui + axum)
+│   └── src/
+│       ├── main.rs            # Punto de entrada y apertura de archivos .dfx/.dfd
+│       ├── app.rs             # Interfaz gráfica del launcher y redirección al navegador
+│       ├── server.rs          # Servidor HTTP embebido en puerto libre (90xx / 80xx)
+│       └── theme.rs           # Tema visual oscuro y componentes UI
 ├── js/
 │   ├── evaluator.js           # Tokenizador, tabla de símbolos y evaluador recursivo DFD
 │   ├── model.js               # Modelo estructural jerárquico del diagrama
@@ -97,14 +105,12 @@ DF-DECODE/
 │   ├── interpreter.js         # Intérprete asíncrono paso a paso y pila de llamadas
 │   └── app.js                 # Controlador de interfaz, eventos, modales e historial Undo/Redo
 ├── scripts/
-│   ├── after-pack.js          # Hook afterPack para incrustar icono y metadatos en df-decode.exe
+│   ├── build-deb.sh           # Constructor nativo de paquetes .deb con dpkg-deb
 │   ├── build-rpm.sh           # Constructor nativo de paquetes .rpm con rpmbuild
-│   ├── build-win.js           # Constructor multiplataforma del instalador Windows (.exe)
-│   ├── postinst               # Script post-instalación Linux (enlaces CLI, MIME y AppArmor)
-│   ├── postrm                 # Script post-desinstalación Linux
-│   └── installer.nsi          # Script NSIS para instalador de Windows (.exe)
+│   ├── postinst               # Script post-instalación Linux (enlaces CLI y MIME)
+│   └── postrm                 # Script post-desinstalación Linux
 └── tests/
-    └── unit-tests.js          # Suite de 35 pruebas unitarias y de integración (Node.js y Web)
+    └── unit-tests.js          # Suite de 37 pruebas unitarias y de integración (Node.js y Web)
 ```
 
 ---
@@ -161,26 +167,26 @@ DF-DECODE/
 
 #### 1. Distribuciones basadas en RPM (Fedora, RHEL, CentOS, AlmaLinux, Rocky, openSUSE)
 ```bash
-sudo dnf install ./dist/df-decode-1.0.0.x86_64.rpm
+sudo dnf install ./dist-installer/df-decode-1.0.0-1.x86_64.rpm
 ```
 
 #### 2. Distribuciones basadas en Debian (Ubuntu, Debian, Linux Mint, Pop!_OS)
 ```bash
-sudo apt install ./dist/df-decode_1.0.0_amd64.deb
+sudo apt install ./dist-installer/df-decode_1.0.0_amd64.deb
 ```
 
-Una vez instalado en Linux, puedes iniciar la aplicación desde el menú de aplicaciones o desde la terminal con `df-decode` (o el alias corto `decod`), e incluso pasarle directamente un archivo:
+Una vez instalado en Linux, puedes iniciar el launcher desde el menú de aplicaciones o desde la terminal con `df-decode` (o el alias corto `decod`), e incluso pasarle directamente un archivo para abrirlo en tu navegador:
 ```bash
 df-decode mi_algoritmo.dfx
 ```
 
 ### <i class="fa-brands fa-windows"></i> Instalación en Windows (Windows 10 / 11 x64)
 
-Ejecuta el instalador asistente NSIS generado en la carpeta `dist/`:
+Ejecuta el instalador asistente generado en la carpeta `dist-installer/`:
 ```powershell
-.\dist\df-decode-setup-1.0.0.exe
+.\dist-installer\df-decode-setup-1.0.0.exe
 ```
-El instalador para Windows configura automáticamente:
+Al abrir **df-decode**, el launcher nativo levanta un servidor HTTP local en un puerto libre (`90xx` / `80xx`), ofrece acceso directo a la documentación en GitHub y te redirige a tu navegador predeterminado al ejecutar df-decode. El instalador configura automáticamente:
 * Acceso directo en el **Escritorio** y en el **Menú Inicio** (`df-decode`).
 * Asociación nativa de archivos **`.dfx`**, **`.dfd`** y **`.dfdx`** para abrir diagramas con doble clic desde el Explorador de Windows.
 * Desinstalador integrado en *Configuración de Windows → Aplicaciones instaladas*.
@@ -190,33 +196,28 @@ El instalador para Windows configura automáticamente:
 ## <i class="fa-solid fa-gears"></i> Desarrollo, Pruebas y Compilación desde el Código Fuente
 
 ### <i class="fa-solid fa-terminal"></i> Requisitos Previos
-* **Node.js** `>= 18.x` y **npm**
-* En Linux para empaquetado nativo: `rpmbuild` (paquete `rpm-build` en Fedora o `rpm` en Ubuntu/Debian) y `dpkg`.
-* En Windows para empaquetado nativo: `electron-builder` descarga y gestiona automáticamente las herramientas de compilación NSIS.
+* **Rust** (`cargo` + `rustc`, vía `rustup`) para compilar el launcher nativo
+* **Node.js** `>= 18.x` para ejecutar la suite de pruebas unitarias
+* En Windows para empaquetado: **Inno Setup 6** (`ISCC.exe`)
+* En Linux para empaquetado nativo: `rpmbuild` (`rpm-build` en Fedora o `rpm` en Debian/Ubuntu) y `dpkg-deb`
 
 ### <i class="fa-solid fa-code-commit"></i> Comandos del Proyecto
 
 ```bash
-# 1. Instalar dependencias de desarrollo
-npm install
+# 1. Ejecutar la suite completa de 37 pruebas unitarias y de integración
+node tests/unit-tests.js
 
-# 2. Ejecutar la suite completa de 35 pruebas unitarias y de integración
-npm test
+# 2. Compilar e iniciar el Launcher Nativo en modo release
+cargo run --manifest-path launcher/Cargo.toml --release
 
-# 3. Iniciar df-decode v1.0 en modo escritorio de desarrollo (Electron)
-npm start
+# 3. Generar instalador .exe (Inno Setup x64) para Windows
+.\build-installer.bat
 
-# 4. Generar instalador .exe (NSIS x64) para Windows
-npm run build:win
+# 4. Generar instalador .deb para Debian / Ubuntu
+bash scripts/build-deb.sh
 
-# 5. Generar instalador .deb para Debian / Ubuntu
-npm run build:linux:deb
-
-# 6. Generar instalador .rpm para Fedora / RHEL / openSUSE
-npm run build:linux:rpm
-
-# 7. Generar todos los paquetes para Linux (.deb, .rpm y .AppImage)
-npm run build:linux
+# 5. Generar instalador .rpm para Fedora / RHEL / openSUSE
+bash scripts/build-rpm.sh
 ```
 
 ---

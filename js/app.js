@@ -132,6 +132,7 @@
 
   // Instancia del Intérprete
   let interpreter = null;
+  let activeIOCancel = null;
 
   function initInterpreter() {
     interpreter = new DFDInterpreter({
@@ -169,6 +170,13 @@
           await showRuntimeOutputModal(outputText);
         }
       },
+      onCancelIO() {
+        if (typeof activeIOCancel === 'function') {
+          const cancelFn = activeIOCancel;
+          activeIOCancel = null;
+          cancelFn();
+        }
+      },
       onFinished(traceLog) {
         logToConsole(`Ejecución finalizada con éxito (${traceLog.length} pasos ejecutados).`, 'success');
         setStatusMessage('La ejecución ha terminado con normalidad.');
@@ -191,7 +199,10 @@
   }
 
   function pushUndoSnapshot() {
-    state.undoStack.push(JSON.stringify(state.project));
+    if (interpreter && interpreter.status !== 'IDLE') {
+      interpreter.stop();
+    }
+    state.undoStack.push(JSON.stringify({ project: state.project, fileName: state.fileName }));
     if (state.undoStack.length > 50) state.undoStack.shift();
     state.redoStack = [];
     state.isDirty = true;
@@ -200,9 +211,13 @@
 
   function undo() {
     if (state.undoStack.length === 0) return;
-    state.redoStack.push(JSON.stringify(state.project));
-    const prev = state.undoStack.pop();
-    state.project = JSON.parse(prev);
+    if (interpreter && interpreter.status !== 'IDLE') {
+      interpreter.stop();
+    }
+    state.redoStack.push(JSON.stringify({ project: state.project, fileName: state.fileName }));
+    const prev = JSON.parse(state.undoStack.pop());
+    state.project = prev.project || prev;
+    if (prev.fileName) state.fileName = prev.fileName;
     state.isDirty = true;
     updateUndoRedoButtons();
     refreshAll();
@@ -211,9 +226,13 @@
 
   function redo() {
     if (state.redoStack.length === 0) return;
-    state.undoStack.push(JSON.stringify(state.project));
-    const next = state.redoStack.pop();
-    state.project = JSON.parse(next);
+    if (interpreter && interpreter.status !== 'IDLE') {
+      interpreter.stop();
+    }
+    state.undoStack.push(JSON.stringify({ project: state.project, fileName: state.fileName }));
+    const next = JSON.parse(state.redoStack.pop());
+    state.project = next.project || next;
+    if (next.fileName) state.fileName = next.fileName;
     state.isDirty = true;
     updateUndoRedoButtons();
     refreshAll();
@@ -605,14 +624,18 @@
       function cancelExecution() {
         if (settled) return;
         settled = true;
+        activeIOCancel = null;
         closeModal(true);
-        interpreter.stop();
+        if (interpreter.status !== 'IDLE') {
+          interpreter.stop();
+        }
         logToConsole('Ejecución detenida por el usuario.', 'info');
         setStatusMessage('Ejecución detenida.');
         const err = new Error('Ejecución detenida por el usuario.');
         err.isCancelled = true;
         reject(err);
       }
+      activeIOCancel = cancelExecution;
 
       showModal({
         title: '<i class="fa-solid fa-keyboard" style="color:var(--accent);margin-right:6px;"></i> Lectura de Datos (DFD)',
@@ -658,6 +681,7 @@
         try {
           const parsed = parseUserInputValue(input.value);
           settled = true;
+          activeIOCancel = null;
           logToConsole(`Entrada [${targetStr}]: ${formatDFDValueForWatch(parsed)}`, 'input');
           closeModal(true);
           resolve(parsed);
@@ -674,14 +698,18 @@
       function cancelExecution() {
         if (settled) return;
         settled = true;
+        activeIOCancel = null;
         closeModal(true);
-        interpreter.stop();
+        if (interpreter.status !== 'IDLE') {
+          interpreter.stop();
+        }
         logToConsole('Ejecución detenida por el usuario.', 'info');
         setStatusMessage('Ejecución detenida.');
         const err = new Error('Ejecución detenida por el usuario.');
         err.isCancelled = true;
         reject(err);
       }
+      activeIOCancel = cancelExecution;
 
       showModal({
         title: '<i class="fa-solid fa-display" style="color:var(--accent);margin-right:6px;"></i> Salida por Pantalla (DFD)',
@@ -704,6 +732,7 @@
             onClick() {
               if (settled) return;
               settled = true;
+              activeIOCancel = null;
               closeModal(true);
               resolve();
             }
@@ -1291,7 +1320,7 @@
     URL.revokeObjectURL(url);
   }
 
-  async function saveAsDFX() {
+  function saveAsDFX() {
     let name = state.fileName || 'Algoritmo.dfx';
     if (!name.toLowerCase().endsWith('.dfx')) {
       name = name.replace(/\.[^.]+$/, '') + '.dfx';
@@ -1299,24 +1328,6 @@
     state.fileName = name;
     const serializer = serializeDFX || serializeDFDX;
     const content = serializer(state.project);
-
-    if (window.electronAPI && window.electronAPI.saveFileDialog) {
-      const res = await window.electronAPI.saveFileDialog({
-        defaultFileName: name,
-        content: content,
-        filters: [
-          { name: 'Diagrama df-decode (*.dfx)', extensions: ['dfx'] },
-          { name: 'Todos los archivos (*.*)', extensions: ['*'] }
-        ]
-      });
-      if (res && res.success) {
-        state.fileName = res.fileName;
-        state.isDirty = false;
-        refreshAll();
-        setStatusMessage(`Guardado como ${res.fileName}`);
-      }
-      return;
-    }
 
     downloadBlob(content, name, 'application/json;charset=utf-8');
     state.isDirty = false;
@@ -1326,29 +1337,10 @@
 
   const saveAsDFDX = saveAsDFX;
 
-  async function saveAsClassicDFD() {
+  function saveAsClassicDFD() {
     let name = (state.fileName || 'Algoritmo').replace(/\.[^.]+$/, '') + '.dfd';
     const content = serializeClassicDFD(state.project);
     const latin1Bytes = encodeClassicDFDBytes(content);
-
-    if (window.electronAPI && window.electronAPI.saveFileDialog) {
-      const res = await window.electronAPI.saveFileDialog({
-        defaultFileName: name,
-        content: content,
-        bytes: latin1Bytes,
-        filters: [
-          { name: 'Diagrama DFD Clásico (*.dfd)', extensions: ['dfd'] },
-          { name: 'Todos los archivos (*.*)', extensions: ['*'] }
-        ]
-      });
-      if (res && res.success) {
-        state.fileName = res.fileName;
-        state.isDirty = false;
-        refreshAll();
-        setStatusMessage(`Exportado en formato compatible DFD clásico: ${res.fileName}`);
-      }
-      return;
-    }
 
     // Bytes Latin-1 reales (un Blob de texto siempre se codificaría en UTF-8)
     downloadBlob(latin1Bytes, name, 'application/octet-stream');
@@ -1356,28 +1348,7 @@
     setStatusMessage(`Exportado en formato compatible DFD clásico: ${name}`);
   }
 
-  async function triggerOpenFile() {
-    if (window.electronAPI && window.electronAPI.openFileDialog) {
-      const fileData = await window.electronAPI.openFileDialog();
-      if (!fileData) return;
-      confirmDiscardChanges(() => {
-        try {
-          interpreter.stop();
-          pushUndoSnapshot();
-          const rawText = fileData.bytes ? decodeFileBytes(fileData.bytes) : fileData.content;
-          state.project = loadAnyDFDFile(rawText);
-          state.fileName = fileData.fileName;
-          state.selectedNodeId = null;
-          state.isDirty = false;
-          centerDiagram();
-          refreshAll();
-          logToConsole(`Archivo cargado correctamente: ${fileData.fileName}`, 'success');
-        } catch (err) {
-          showAlertModal('Error al abrir archivo', err.message, true);
-        }
-      });
-      return;
-    }
+  function triggerOpenFile() {
     dom.hiddenFileInput.click();
   }
 
@@ -1423,7 +1394,11 @@
       'var(--shape-impresion)': cs.getPropertyValue('--shape-impresion').trim(),
       'var(--shape-llamada)': cs.getPropertyValue('--shape-llamada').trim(),
       'var(--shape-cierre)': cs.getPropertyValue('--shape-cierre').trim(),
-      'var(--line-color)': cs.getPropertyValue('--line-color').trim()
+      'var(--line-color)': cs.getPropertyValue('--line-color').trim(),
+      'var(--node-stroke)': cs.getPropertyValue('--node-stroke').trim(),
+      'var(--node-text)': cs.getPropertyValue('--node-text').trim(),
+      'var(--text-muted)': cs.getPropertyValue('--text-muted').trim(),
+      'var(--text-main)': cs.getPropertyValue('--text-main').trim()
     };
 
     let svgString = new XMLSerializer().serializeToString(cloneSvg);
@@ -1580,7 +1555,9 @@
           onClick() {
             const inp = document.getElementById('share-url-input');
             inp.select();
-            navigator.clipboard.writeText(shareUrl);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareUrl).catch(() => {});
+            }
             const token = shareUrl.includes('#dfx=') ? shareUrl.split('#dfx=')[1] : shareUrl.split('#dfdx=')[1];
             window.history.replaceState(null, '', `#dfx=${token}`);
             setStatusMessage('Enlace de diagrama copiado al portapapeles.');
@@ -1648,28 +1625,6 @@
       dom.examplesMenuList.appendChild(btn);
     });
 
-    // Apertura de archivos enviada desde el sistema operativo (Electron Desktop)
-    if (window.electronAPI && window.electronAPI.onFileOpenedFromOS) {
-      window.electronAPI.onFileOpenedFromOS(({ fileName, content, bytes }) => {
-        confirmDiscardChanges(() => {
-          try {
-            interpreter.stop();
-            pushUndoSnapshot();
-            const rawText = bytes ? decodeFileBytes(bytes) : content;
-            state.project = loadAnyDFDFile(rawText);
-            state.fileName = fileName;
-            state.selectedNodeId = null;
-            state.isDirty = false;
-            centerDiagram();
-            refreshAll();
-            logToConsole(`Archivo abierto desde el sistema: ${fileName}`, 'success');
-          } catch (err) {
-            showAlertModal('Error al abrir archivo', err.message, true);
-          }
-        });
-      });
-    }
-
     // Delegación de acciones data-action
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
@@ -1681,6 +1636,7 @@
     // Selector de tema
     dom.themeSelector.addEventListener('change', () => {
       document.documentElement.setAttribute('data-theme', dom.themeSelector.value);
+      refreshAll();
     });
 
     // Pestañas del inspector derecho
@@ -1696,8 +1652,11 @@
     // Cambio de lenguaje en generador de código
     dom.codeLangSelect.addEventListener('change', updateLiveCode);
     dom.btnCopyCode.addEventListener('click', () => {
-      navigator.clipboard.writeText(dom.generatedCodeBox.textContent);
-      setStatusMessage('Código copiado al portapapeles.');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(dom.generatedCodeBox.textContent)
+          .then(() => setStatusMessage('Código copiado al portapapeles.'))
+          .catch(() => setStatusMessage('No se pudo copiar al portapapeles.'));
+      }
     });
 
     // Exportar Prueba de Escritorio a CSV
@@ -1779,7 +1738,7 @@
         const delta = startX - e.clientX;
         const newWidth = Math.max(220, Math.min(window.innerWidth * 0.7, startWidth + delta));
         dom.inspectorPanel.style.width = `${newWidth}px`;
-        renderCanvas();
+        applyViewportTransform();
       });
 
       window.addEventListener('mouseup', () => {
@@ -1916,14 +1875,10 @@
     });
 
     window.addEventListener('resize', () => {
-      renderCanvas();
+      applyViewportTransform();
     });
 
     window.addEventListener('beforeunload', (e) => {
-      // En entorno de escritorio (Electron), permitir cerrar la ventana sin bloquear el botón (X)
-      if (window.electronAPI && window.electronAPI.isElectron) {
-        return;
-      }
       if (isProjectDirty()) {
         e.preventDefault();
         e.returnValue = '';
@@ -1989,11 +1944,8 @@
         break;
 
       case 'exit-app':
-        if (window.electronAPI && window.electronAPI.exitApp) {
-          window.electronAPI.exitApp();
-        } else {
-          window.close();
-        }
+        window.close();
+        setStatusMessage('Puedes cerrar esta pestaña del navegador cuando termines.');
         break;
 
       case 'undo':
@@ -2111,13 +2063,19 @@
         break;
 
       case 'angles-deg':
-        state.project.anglesInDegrees = true;
-        refreshAll();
+        if (!state.project.anglesInDegrees) {
+          pushUndoSnapshot();
+          state.project.anglesInDegrees = true;
+          refreshAll();
+        }
         break;
 
       case 'angles-rad':
-        state.project.anglesInDegrees = false;
-        refreshAll();
+        if (state.project.anglesInDegrees) {
+          pushUndoSnapshot();
+          state.project.anglesInDegrees = false;
+          refreshAll();
+        }
         break;
 
       case 'theme-dark':
@@ -2176,7 +2134,7 @@
   }
 
   // Inicialización al cargar la página
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', async () => {
     initDOMRefs();
     initInterpreter();
     bindEvents();
@@ -2185,9 +2143,35 @@
     const yearEl = document.getElementById('credits-year');
     if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-    // 1. Prioridad máxima: ¿Viene un diagrama compartido en el hash de la URL (#dfx=... o retrocompatible #dfdx=...)?
     let loadedInitial = false;
-    if (window.location.hash && (window.location.hash.startsWith('#dfx=') || window.location.hash.startsWith('#dfdx='))) {
+
+    // 0. Archivo pasado desde el Launcher nativo (?open=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    const openToken = urlParams.get('open');
+    if (openToken) {
+      try {
+        const resp = await fetch(`/api/pending-file/${encodeURIComponent(openToken)}`, { cache: 'no-store' });
+        if (!resp.ok) {
+          throw new Error(`No se pudo obtener el archivo desde el servidor local (HTTP ${resp.status}).`);
+        }
+        const rawHeaderName = resp.headers.get('X-File-Name');
+        const fileName = rawHeaderName ? decodeURIComponent(rawHeaderName) : 'Archivo.dfx';
+        const buffer = await resp.arrayBuffer();
+        const rawText = decodeFileBytes(buffer);
+        state.project = loadAnyDFDFile(rawText);
+        state.fileName = fileName;
+        state.isDirty = false;
+        loadedInitial = true;
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        centerDiagram();
+        logToConsole(`Archivo abierto desde el sistema: ${fileName}`, 'success');
+      } catch (err) {
+        logToConsole(`Error al cargar archivo desde el launcher: ${err.message}`, 'error');
+      }
+    }
+
+    // 1. Prioridad máxima web: ¿Viene un diagrama compartido en el hash de la URL (#dfx=... o retrocompatible #dfdx=...)?
+    if (!loadedInitial && window.location.hash && (window.location.hash.startsWith('#dfx=') || window.location.hash.startsWith('#dfdx='))) {
       try {
         const shared = extractProjectFromHash(window.location.hash);
         if (shared) {

@@ -1,14 +1,14 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="df-decode v1.0" width="240" />
+  <img src="assets/logo.svg" alt="df-decode v1.1" width="240" />
 
-  <h1><i class="fa-solid fa-diagram-project"></i> df-decode <code>v1.0</code></h1>
+  <h1><i class="fa-solid fa-diagram-project"></i> df-decode <code>v1.1</code></h1>
 
   <p>
-    <strong>Entorno Web (PWA) y de Escritorio para el Diseño, Ejecución Paso a Paso, Depuración y Traducción de Diagramas de Flujo de Datos</strong>
+    <strong>Entorno Web (PWA) y Launcher Nativo para el Diseño, Ejecución Paso a Paso, Depuración y Traducción de Diagramas de Flujo de Datos</strong>
   </p>
 
   <p>
-    <a href="https://github.com/walthercurodelacruz/DF-DECODE/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v1.0.0-2563eb?style=for-the-badge&logo=semanticrelease&logoColor=white" alt="Versión v1.0.0" /></a>
+    <a href="https://github.com/walthercurodelacruz/DF-DECODE/releases"><img src="https://img.shields.io/badge/Versi%C3%B3n-v1.1.0-2563eb?style=for-the-badge&logo=semanticrelease&logoColor=white" alt="Versión v1.1.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GNU%20GPL%20v3.0-059669?style=for-the-badge&logo=gnu&logoColor=white" alt="Licencia GPL v3.0" /></a>
     <a href="https://github.com/walthercurodelacruz/DF-DECODE"><img src="https://img.shields.io/badge/Autor-Walther%20Curo%20De%20La%20Cruz-1e293b?style=for-the-badge&logo=github&logoColor=white" alt="Autor Walther Curo De La Cruz" /></a>
   </p>
@@ -22,14 +22,14 @@
   </p>
 
   <br />
-  <img src="imagenes/1.png" alt="Vista previa del entorno df-decode v1.0" width="900" />
+  <img src="imagenes/1.png" alt="Vista previa del entorno df-decode v1.1" width="900" />
 </div>
 
 ---
 
 ## <i class="fa-solid fa-circle-info"></i> Descripción General
 
-**df-decode `v1.0`** es una plataforma multiplataforma (Web PWA y Launcher Nativo en Rust con servidor HTTP embebido) concebida para la enseñanza y el aprendizaje de la lógica algorítmica mediante diagramas de flujo de datos estructurados. Permite construir algoritmos visualmente, ejecutarlos en tiempo real o instrucción por instrucción, inspeccionar la memoria, generar tablas de prueba de escritorio y traducir el diagrama en vivo a lenguajes de programación reales desde tu navegador.
+**df-decode `v1.1`** es una plataforma multiplataforma (Web PWA y Launcher Nativo en Rust con servidor HTTP embebido) concebida para la enseñanza y el aprendizaje de la lógica algorítmica mediante diagramas de flujo de datos estructurados. Permite construir algoritmos visualmente, ejecutarlos en tiempo real o instrucción por instrucción, inspeccionar la memoria, generar tablas de prueba de escritorio y traducir el diagrama en vivo a lenguajes de programación reales desde tu navegador.
 
 ---
 
@@ -37,13 +37,16 @@
 
 > **Declaración de Obra Independiente:**
 >
-> **df-decode `v1.0`** es un proyecto de software libre creado y desarrollado íntegramente desde cero por **Walther Curo De La Cruz**.
+> **df-decode `v1.1`** es un proyecto de software libre creado y desarrollado íntegramente desde cero por **Walther Curo De La Cruz**.
 >
 > Este proyecto está **inspirado en la experiencia pedagógica y visual del clásico software educativo DFD**, con el propósito de brindar a docentes y estudiantes una alternativa moderna, multiplataforma y de código abierto. **No es una versión derivada, modificación ni bifurcación (*fork*)** de DFD, Smart DFD ni FreeDFD, y no contiene ni reutiliza código fuente de ninguna de dichas aplicaciones. Toda su arquitectura —incluyendo el analizador léxico, el evaluador descendente recursivo, el motor de layout geométrico en SVG, el intérprete asíncrono basado en generadores y el traductor multi-lenguaje— constituye una implementación original en JavaScript moderno bajo licencia **GNU General Public License v3.0 (GPLv3)**.
 
 ---
 
-## <i class="fa-solid fa-layer-group"></i> Características Principales de la Versión `v1.0`
+## <i class="fa-solid fa-layer-group"></i> Características y Novedades de la Versión `v1.1`
+
+* **<i class="fa-solid fa-rocket"></i> Launcher Nativo en Rust + Redirección al Navegador (Nuevo en `v1.1`):**
+  Se reemplaza el contenedor Electron por un launcher nativo ligero (`eframe`/`egui` + `axum`) que levanta un servidor HTTP local autónomo en un puerto libre (`9080–9099` o `8080–8099`), abre df-decode directamente en tu navegador predeterminado, expone la URL en red local (LAN), enlaza a la documentación oficial en GitHub y soporta apertura directa de archivos `.dfx`, `.dfd` y `.dfdx` desde el sistema operativo.
 
 * **<i class="fa-solid fa-bezier-curve"></i> Lienzo Vectorial SVG con Layout Automático:**
   Medición recursiva de sub-árboles y ramas asimétricas (`Sí` / `No`, ciclos anidados) que evita colisiones geométricas, con soporte de *Pan & Zoom*, exportación directa a **SVG** y **PNG** de alta resolución, y 3 temas visuales (**Moderno Oscuro**, **Moderno Claro** y **Clásico Retro**).
@@ -70,11 +73,11 @@
 
 ```text
 DF-DECODE/
-├── index.html                 # Interfaz principal de la aplicación (v1.0)
+├── index.html                 # Interfaz principal de la aplicación (v1.1)
 ├── tests.html                 # Ejecutor visual de pruebas unitarias en navegador
-├── manifest.json              # Manifiesto Web App (PWA v1.0)
+├── manifest.json              # Manifiesto Web App (PWA v1.1)
 ├── sw.js                      # Service Worker para funcionamiento offline
-├── package.json               # Configuración del proyecto y scripts (v1.0.0)
+├── package.json               # Configuración del proyecto y scripts (v1.1.0)
 ├── installer.iss              # Script de Inno Setup 6 para instalador Windows (.exe)
 ├── build-installer.bat        # Constructor automatizado del instalador Windows
 ├── start-launcher.bat         # Lanzador rápido en Windows
@@ -161,18 +164,18 @@ DF-DECODE/
 
 ---
 
-## <i class="fa-solid fa-download"></i> Instalación y Uso (`v1.0`)
+## <i class="fa-solid fa-download"></i> Instalación y Uso (`v1.1`)
 
 ### <i class="fa-brands fa-linux"></i> Instalación en Linux
 
 #### 1. Distribuciones basadas en RPM (Fedora, RHEL, CentOS, AlmaLinux, Rocky, openSUSE)
 ```bash
-sudo dnf install ./dist-installer/df-decode-1.0.0-1.x86_64.rpm
+sudo dnf install ./dist-installer/df-decode-1.1.0-1.x86_64.rpm
 ```
 
 #### 2. Distribuciones basadas en Debian (Ubuntu, Debian, Linux Mint, Pop!_OS)
 ```bash
-sudo apt install ./dist-installer/df-decode_1.0.0_amd64.deb
+sudo apt install ./dist-installer/df-decode_1.1.0_amd64.deb
 ```
 
 Una vez instalado en Linux, puedes iniciar el launcher desde el menú de aplicaciones o desde la terminal con `df-decode` (o el alias corto `decod`), e incluso pasarle directamente un archivo para abrirlo en tu navegador:
@@ -184,7 +187,7 @@ df-decode mi_algoritmo.dfx
 
 Ejecuta el instalador asistente generado en la carpeta `dist-installer/`:
 ```powershell
-.\dist-installer\df-decode-setup-1.0.0.exe
+.\dist-installer\df-decode-setup-1.1.0.exe
 ```
 Al abrir **df-decode**, el launcher nativo levanta un servidor HTTP local en un puerto libre (`90xx` / `80xx`), ofrece acceso directo a la documentación en GitHub y te redirige a tu navegador predeterminado al ejecutar df-decode. El instalador configura automáticamente:
 * Acceso directo en el **Escritorio** y en el **Menú Inicio** (`df-decode`).
@@ -225,7 +228,7 @@ bash scripts/build-rpm.sh
 ## <i class="fa-solid fa-user-check"></i> Autoría y Licencia
 
 * **Autor:** **Walther Curo De La Cruz** (<a href="https://github.com/walthercurodelacruz">@walthercurodelacruz</a>)
-* **Versión de Lanzamiento:** `v1.0` (`1.0.0`)
+* **Versión de Lanzamiento:** `v1.1` (`1.1.0`)
 * **Repositorio Oficial:** [https://github.com/walthercurodelacruz/DF-DECODE](https://github.com/walthercurodelacruz/DF-DECODE)
 * **Licencia:** Distribuido bajo los términos de la **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.
 

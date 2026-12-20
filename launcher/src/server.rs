@@ -319,7 +319,7 @@ async fn handle_health(State(state): State<ServerState>) -> Json<HealthResponse>
     Json(HealthResponse {
         status: "ok",
         app: "df-decode",
-        version: "1.0.0",
+        version: "1.1.0",
         port: state.port,
     })
 }

@@ -155,7 +155,7 @@ impl eframe::App for LauncherApp {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("df-decode v1.0.0  |  Desarrollado por Walther Curo De La Cruz")
+                        RichText::new("df-decode v1.1.0  |  Desarrollado por Walther Curo De La Cruz")
                             .color(COLOR_TEXT_DIM)
                             .size(11.0),
                     );

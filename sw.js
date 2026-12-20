@@ -2,7 +2,7 @@
  * df-decode — Service Worker para Modo Offline y PWA Instalable
  */
 
-const CACHE_NAME = 'df-decode-cache-v1.0';
+const CACHE_NAME = 'df-decode-cache-v1.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

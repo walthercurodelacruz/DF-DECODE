@@ -1,8 +1,8 @@
 {
-  "name": "df-decode v1.0 — Editor e Intérprete de Diagramas de Flujo",
+  "name": "df-decode v1.1 — Editor e Intérprete de Diagramas de Flujo",
   "short_name": "df-decode",
-  "version": "1.0.0",
-  "description": "df-decode v1.0: Entorno web y de escritorio para diagramas de flujo inspirado en el clásico DFD. Diseña, ejecuta y depura algoritmos con subprogramas, vectores y generación de código.",
+  "version": "1.1.0",
+  "description": "df-decode v1.1: Entorno web y launcher nativo para diagramas de flujo inspirado en el clásico DFD. Diseña, ejecuta y depura algoritmos con subprogramas, vectores y generación de código.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",

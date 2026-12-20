@@ -1575,13 +1575,13 @@
 
   function openAboutModal() {
     showModal({
-      title: '<i class="fa-solid fa-circle-info" style="color:var(--accent);margin-right:6px;"></i> Acerca de df-decode v1.0',
+      title: '<i class="fa-solid fa-circle-info" style="color:var(--accent);margin-right:6px;"></i> Acerca de df-decode v1.1',
       bodyHtml: `
         <div style="display:flex;flex-direction:column;gap:10px;line-height:1.5;">
           <div style="display:flex;justify-content:center;padding:14px;background:#ffffff;border-radius:10px;">
-            <img src="assets/logo.svg" alt="df-decode v1.0" style="height:96px;width:auto;" />
+            <img src="assets/logo.svg" alt="df-decode v1.1" style="height:96px;width:auto;" />
           </div>
-          <p><strong>df-decode v1.0</strong> — Entorno Web y de Escritorio para Diseño, Ejecución y Depuración de Diagramas de Flujo de Datos.</p>
+          <p><strong>df-decode v1.1</strong> — Entorno Web (PWA) y Launcher Nativo para Diseño, Ejecución y Depuración de Diagramas de Flujo de Datos.</p>
           <p>Proyecto original desarrollado íntegramente desde cero e <strong>inspirado en el clásico software educativo DFD</strong>. <em>No es una versión derivada</em> ni contiene código fuente de implementaciones previas, manteniendo compatibilidad con archivos <code>.dfd</code> para facilitar la enseñanza de algoritmos.</p>
           <ul style="padding-left:18px;color:var(--text-muted);">
             <li>Soporte nativo para la extensión moderna <code>.dfx</code> y compatibilidad bidireccional con <code>.dfd</code> y <code>.dfdx</code>.</li>
@@ -1590,7 +1590,7 @@
             <li>Prueba de escritorio automática y tabla de seguimiento de variables en tiempo real.</li>
           </ul>
           <p style="border-top:1px solid var(--border-color);padding-top:10px;">
-            <i class="fa-solid fa-user-check" style="color:var(--accent);margin-right:4px;"></i> Autoría: <strong>Walther Curo De La Cruz</strong> · © ${new Date().getFullYear()} df-decode v1.0<br/>
+            <i class="fa-solid fa-user-check" style="color:var(--accent);margin-right:4px;"></i> Autoría: <strong>Walther Curo De La Cruz</strong> · © ${new Date().getFullYear()} df-decode v1.1<br/>
             <i class="fa-solid fa-scale-balanced" style="color:var(--accent);margin-right:4px;"></i> Distribuido bajo <strong>Licencia GNU General Public License v3.0 (GPLv3)</strong>.
           </p>
         </div>

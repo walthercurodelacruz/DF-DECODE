@@ -1,5 +1,5 @@
 /**
- * df-decode v1.0 — Galería de Ejemplos Clásicos e Interactivos
+ * df-decode v1.1 — Galería de Ejemplos Clásicos e Interactivos
  * Incluye ejemplos de:
  * 1. Suma y Promedio de 2 Números (Básico)
  * 2. Conversión Decimal a Binario (Algoritmo Clásico)

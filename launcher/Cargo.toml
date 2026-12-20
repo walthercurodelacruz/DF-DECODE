@@ -1,8 +1,8 @@
 [package]
 name = "df-decode-launcher"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
-description = "Launcher nativo y servidor web embebido para df-decode v1.0"
+description = "Launcher nativo y servidor web embebido para df-decode v1.1"
 authors = ["Walther Curo De La Cruz <walther@dfdecode.app>"]
 license = "GPL-3.0-only"
 

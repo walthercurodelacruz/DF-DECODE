@@ -1,5 +1,5 @@
 /**
- * df-decode v1.0 — Serialización e Interoperabilidad de Archivos (.dfx, .dfdx y .dfd clásico)
+ * df-decode v1.1 — Serialización e Interoperabilidad de Archivos (.dfx, .dfdx y .dfd clásico)
  *
  * Implementación original desarrollada desde cero e inspirada en el clásico software DFD:
  * - Cabecera de interoperabilidad: "\x04 Dfd \x02\x08(c)" (o variante en texto plano "Dfd" + "(c)")

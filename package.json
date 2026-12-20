@@ -1,8 +1,8 @@
 {
   "name": "df-decode",
   "productName": "df-decode",
-  "version": "1.0.0",
-  "description": "Entorno Web (PWA) y Launcher Nativo para Diseño, Ejecución y Depuración de Diagramas de Flujo de Datos (v1.0) — Inspirado en DFD clásico",
+  "version": "1.1.0",
+  "description": "Entorno Web (PWA) y Launcher Nativo para Diseño, Ejecución y Depuración de Diagramas de Flujo de Datos (v1.1) — Inspirado en DFD clásico",
   "author": "Walther Curo De La Cruz <walther@dfdecode.app>",
   "license": "GPL-3.0-only",
   "homepage": "https://github.com/walthercurodelacruz/DF-DECODE",

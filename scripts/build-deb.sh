@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="df-decode"
-APP_VERSION="1.0.0"
+APP_VERSION="1.1.0"
 ARCH="amd64"
 LAUNCHER_BIN="$ROOT_DIR/launcher/target/release/df-decode-launcher"
 OUT_DIR="$ROOT_DIR/dist-installer"
@@ -35,7 +35,7 @@ mkdir -p "$PKG_DIR/DEBIAN" \
          "$PKG_DIR/usr/share/mime/packages"
 
 install -m 0755 "$LAUNCHER_BIN" "$PKG_DIR/opt/$APP_NAME/df-decode-launcher"
-cp -a "$ROOT_DIR/index.html" "$ROOT_DIR/tests.html" "$ROOT_DIR/manifest.json" "$ROOT_DIR/sw.js" "$ROOT_DIR/LICENSE" "$ROOT_DIR/README.md" "$PKG_DIR/opt/$APP_NAME/"
+cp -a "$ROOT_DIR/index.html" "$ROOT_DIR/tests.html" "$ROOT_DIR/manifest.json" "$ROOT_DIR/sw.js" "$ROOT_DIR/LICENSE" "$ROOT_DIR/README.md" "$ROOT_DIR/CHANGELOG.md" "$PKG_DIR/opt/$APP_NAME/"
 cp -a "$ROOT_DIR/css" "$ROOT_DIR/js" "$ROOT_DIR/assets" "$ROOT_DIR/tests" "$PKG_DIR/opt/$APP_NAME/"
 cp -a "$ROOT_DIR/assets/icon-512.png" "$PKG_DIR/usr/share/icons/hicolor/512x512/apps/${APP_NAME}.png"
 
@@ -82,8 +82,8 @@ Architecture: ${ARCH}
 Maintainer: Walther Curo De La Cruz <walther@dfdecode.app>
 Depends: libgtk-3-0, libgl1, xdg-utils
 Homepage: https://github.com/walthercurodelacruz/DF-DECODE
-Description: Launcher Nativo y Entorno de Diagramas de Flujo df-decode v1.0
- df-decode v1.0 es una implementación original desde cero, inspirada en el clásico
+Description: Launcher Nativo y Entorno de Diagramas de Flujo df-decode v1.1
+ df-decode v1.1 es una implementación original desde cero, inspirada en el clásico
  software educativo DFD, con launcher nativo en Rust y servidor HTTP local para
  trabajar en el navegador 100% offline.
 EOF

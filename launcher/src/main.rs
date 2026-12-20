@@ -34,7 +34,7 @@ fn main() -> eframe::Result<()> {
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_inner_size([700.0, 580.0])
         .with_min_inner_size([580.0, 480.0])
-        .with_title("df-decode — Launcher & Servidor Local")
+        .with_title("df-decode v1.1 — Launcher & Servidor Local")
         .with_active(true);
 
     if let Some(icon) = load_window_icon() {

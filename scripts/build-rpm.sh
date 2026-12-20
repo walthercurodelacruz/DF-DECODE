@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="df-decode"
-APP_VERSION="1.0.0"
+APP_VERSION="1.1.0"
 LAUNCHER_BIN="$ROOT_DIR/launcher/target/release/df-decode-launcher"
 OUT_DIR="$ROOT_DIR/dist-installer"
 OUT_RPM="$OUT_DIR/${APP_NAME}-${APP_VERSION}-1.x86_64.rpm"
@@ -37,7 +37,7 @@ cat > "$TMP_TOPDIR/SPECS/${APP_NAME}.spec" << EOF
 Name:           ${APP_NAME}
 Version:        ${APP_VERSION}
 Release:        1
-Summary:        Launcher Nativo y Entorno de Diagramas de Flujo df-decode v1.0
+Summary:        Launcher Nativo y Entorno de Diagramas de Flujo df-decode v1.1
 License:        GPL-3.0-only
 URL:            https://github.com/walthercurodelacruz/DF-DECODE
 Group:          Applications/Engineering
@@ -46,14 +46,14 @@ AutoReqProv:    no
 Requires:       gtk3, libGL, xdg-utils
 
 %description
-df-decode v1.0 es una implementación original desde cero, inspirada en el clásico
+df-decode v1.1 es una implementación original desde cero, inspirada en el clásico
 software educativo DFD, con launcher nativo en Rust y servidor HTTP local para trabajar
 en el navegador 100% offline.
 
 %install
 mkdir -p %{buildroot}/opt/${APP_NAME}
 install -m 0755 "${LAUNCHER_BIN}" %{buildroot}/opt/${APP_NAME}/df-decode-launcher
-cp -a "${ROOT_DIR}/index.html" "${ROOT_DIR}/tests.html" "${ROOT_DIR}/manifest.json" "${ROOT_DIR}/sw.js" "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/README.md" %{buildroot}/opt/${APP_NAME}/
+cp -a "${ROOT_DIR}/index.html" "${ROOT_DIR}/tests.html" "${ROOT_DIR}/manifest.json" "${ROOT_DIR}/sw.js" "${ROOT_DIR}/LICENSE" "${ROOT_DIR}/README.md" "${ROOT_DIR}/CHANGELOG.md" %{buildroot}/opt/${APP_NAME}/
 cp -a "${ROOT_DIR}/css" "${ROOT_DIR}/js" "${ROOT_DIR}/assets" "${ROOT_DIR}/tests" %{buildroot}/opt/${APP_NAME}/
 
 mkdir -p %{buildroot}/usr/share/icons/hicolor/512x512/apps

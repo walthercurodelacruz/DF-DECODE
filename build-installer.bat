@@ -1,6 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
-title Creador de Instalador de Windows - df-decode v1.0
+title Creador de Instalador de Windows - df-decode v1.1
 
 set "REBUILD=0"
 set "NO_PAUSE=0"
@@ -17,7 +17,7 @@ set "SCRIPT_DIR=%~dp0"
 cd /d "%SCRIPT_DIR%"
 
 echo ===================================================================
-echo     CREADOR DE INSTALADOR NATIVO DF-DECODE v1.0 [WINDOWS]
+echo     CREADOR DE INSTALADOR NATIVO DF-DECODE v1.1 [WINDOWS]
 echo ===================================================================
 echo/
 
@@ -57,6 +57,6 @@ if errorlevel 1 (
 )
 
 echo/
-echo [OK] Instalador generado en: dist-installer\df-decode-setup-1.0.0.exe
+echo [OK] Instalador generado en: dist-installer\df-decode-setup-1.1.0.exe
 if "%NO_PAUSE%"=="0" pause
 exit /b 0

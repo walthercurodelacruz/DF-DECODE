@@ -1,5 +1,5 @@
 /**
- * df-decode v1.0 — Motor de Ejecución Paso a Paso y Depuración (Intérprete Asíncrono)
+ * df-decode v1.1 — Motor de Ejecución Paso a Paso y Depuración (Intérprete Asíncrono)
  *
  * Implementación original de ejecución e inspección inspirada en el software clásico DFD:
  * - Basado en generadores asíncronos (yield por cada objeto del diagrama) para permitir:

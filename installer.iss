@@ -1,8 +1,8 @@
-; Script de Inno Setup 6 para df-decode v1.0.0
+; Script de Inno Setup 6 para df-decode v1.1.0
 ; Genera el instalador oficial de Windows con Launcher Nativo en Rust + Servidor Local
 
 #define MyAppName "df-decode"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "Walther Curo De La Cruz"
 #define MyAppURL "https://github.com/walthercurodelacruz/DF-DECODE"
 #define MyAppExeName "df-decode-launcher.exe"
@@ -17,7 +17,7 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 AppCopyright={#MyAppCopyright}
-VersionInfoDescription=df-decode v1.0 — Launcher Nativo y Entorno de Diagramas de Flujo
+VersionInfoDescription=df-decode v1.1 — Launcher Nativo y Entorno de Diagramas de Flujo
 VersionInfoProductName=df-decode
 VersionInfoCompany=Walther Curo De La Cruz
 VersionInfoCopyright={#MyAppCopyright}
@@ -68,11 +68,12 @@ Source: "tests\*"; DestDir: "{app}\tests"; Flags: ignoreversion recursesubdirs c
 ; Documentacion y licencia
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\icon.ico"; Comment: "df-decode v1.0 — Launcher y Entorno de Diagramas de Flujo"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\icon.ico"; Comment: "df-decode v1.1 — Launcher y Entorno de Diagramas de Flujo"
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\icon.ico"; Tasks: desktopicon; Comment: "df-decode v1.0 — Launcher y Entorno de Diagramas de Flujo"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\icon.ico"; Tasks: desktopicon; Comment: "df-decode v1.1 — Launcher y Entorno de Diagramas de Flujo"
 
 [Registry]
 ; Asociacion de archivos .dfx

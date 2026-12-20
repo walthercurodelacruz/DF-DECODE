@@ -836,7 +836,7 @@
   if (isNode && require.main === module) {
     runAllTests().then(summary => {
       console.log('\n======================================================');
-      console.log('DF-DECODE v1.0 — REPORTE DE PRUEBAS UNITARIAS');
+      console.log('DF-DECODE v1.1 — REPORTE DE PRUEBAS UNITARIAS');
       console.log('======================================================\n');
       for (const s of summary.results) {
         console.log(`[SUITE] ${s.name}`);

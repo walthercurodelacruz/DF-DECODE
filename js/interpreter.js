@@ -100,6 +100,7 @@
     }
 
     stop() {
+      const wasWaitingIO = this.status === 'WAITING_IO';
       this.inBurst = false;
       if (this.timer) {
         clearTimeout(this.timer);
@@ -108,6 +109,9 @@
       this.status = 'IDLE';
       this.currentNodeId = null;
       this.generator = null;
+      if (wasWaitingIO && this.callbacks.onCancelIO) {
+        this.callbacks.onCancelIO();
+      }
       this.notifyState();
     }
 

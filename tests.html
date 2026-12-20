@@ -140,11 +140,19 @@
         </div>
       `;
 
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
       for (const suite of report.results) {
         const card = document.createElement('div');
         card.className = 'suite-card';
         card.innerHTML = `
-          <div class="suite-title"><i class="fa-solid fa-cubes" style="color:var(--accent);margin-right:6px;"></i>${suite.name}</div>
+          <div class="suite-title"><i class="fa-solid fa-cubes" style="color:var(--accent);margin-right:6px;"></i>${escapeHtml(suite.name)}</div>
           <div>
             ${suite.tests.map(t => `
               <div class="test-row">
@@ -152,8 +160,8 @@
                   <span class="${t.status === 'PASS' ? 'badge-pass' : 'badge-fail'}">
                     <i class="fa-solid ${t.status === 'PASS' ? 'fa-check' : 'fa-xmark'}"></i> ${t.status === 'PASS' ? 'PASS' : 'FAIL'}
                   </span>
-                  <span style="margin-left:8px;">${t.name}</span>
-                  ${t.error ? `<div class="error-detail">${t.error}</div>` : ''}
+                  <span style="margin-left:8px;">${escapeHtml(t.name)}</span>
+                  ${t.error ? `<div class="error-detail">${escapeHtml(t.error)}</div>` : ''}
                 </div>
                 <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:11.5px;">${t.durationMs} ms</span>
               </div>

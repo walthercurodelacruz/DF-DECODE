@@ -65,6 +65,36 @@
   // Alias para retrocompatibilidad
   const serializeDFDX = serializeDFX;
 
+  const VALID_NODE_TYPES = new Set([
+    'ASIGNACION',
+    'LECTURA',
+    'IMPRESION',
+    'DECISION',
+    'CICLOMIENTRAS',
+    'CICLOPARA',
+    'LLAMADA'
+  ]);
+
+  function validateDFXNodeList(list, pathLabel) {
+    if (!Array.isArray(list)) {
+      throw new Error(`Estructura .dfx inválida: "${pathLabel}" debe ser una lista de bloques.`);
+    }
+    for (let i = 0; i < list.length; i++) {
+      const node = list[i];
+      if (!node || typeof node !== 'object' || !VALID_NODE_TYPES.has(node.type)) {
+        throw new Error(`Bloque inválido en "${pathLabel}" (posición ${i}).`);
+      }
+      if (node.type === 'DECISION') {
+        if (node.yesBranch !== undefined) validateDFXNodeList(node.yesBranch, `${pathLabel}.yesBranch`);
+        if (node.noBranch !== undefined) validateDFXNodeList(node.noBranch, `${pathLabel}.noBranch`);
+      } else if (node.type === 'CICLOMIENTRAS' || node.type === 'CICLOPARA') {
+        if (node.body !== undefined) validateDFXNodeList(node.body, `${pathLabel}.body`);
+      } else if (node.type === 'ASIGNACION' && node.assignments !== undefined && !Array.isArray(node.assignments)) {
+        throw new Error(`Bloque ASIGNACION inválido en "${pathLabel}".`);
+      }
+    }
+  }
+
   /**
    * Importa un archivo .dfx (o .dfdx heredado)
    */
@@ -73,11 +103,19 @@
     if (!data || !Array.isArray(data.sheets) || data.sheets.length === 0) {
       throw new Error('El archivo .dfx no contiene hojas de diagrama válidas.');
     }
+    for (let i = 0; i < data.sheets.length; i++) {
+      const s = data.sheets[i];
+      if (!s || typeof s !== 'object') {
+        throw new Error(`La hoja ${i + 1} del archivo .dfx es inválida.`);
+      }
+      validateDFXNodeList(s.body, s.name || `Hoja ${i + 1}`);
+    }
+    const rawIdx = Number.isInteger(data.activeSheetIndex) ? data.activeSheetIndex : 0;
     return {
       format: 'DFX',
       version: data.version || '1.0',
       anglesInDegrees: data.anglesInDegrees !== false,
-      activeSheetIndex: Math.min(data.activeSheetIndex || 0, data.sheets.length - 1),
+      activeSheetIndex: Math.max(0, Math.min(rawIdx, data.sheets.length - 1)),
       sheets: data.sheets
     };
   }
